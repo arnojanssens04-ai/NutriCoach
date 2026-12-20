@@ -286,6 +286,7 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="objectif-poids.js?v=1"></script>
 <script>
 var SURL = 'https://ojzjihzsycsfkcsjptrm.supabase.co';
 var SKEY = 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl';
@@ -588,7 +589,7 @@ function computeKcalCible(prof, adj){
   var tdee = hasMetData ? bmr*1.2 + p.activite_met_kcal : bmr*(af[act]||1.2);
   var objectif = p.objectif || (pathos.indexOf('obesity')>=0 ? 'perte' : 'maintien');
   var kcal=tdee;
-  if(objectif==='perte') kcal = tdee-200;
+  if(objectif==='perte') kcal = tdee-(typeof csDeficitPerte==='function'?csDeficitPerte(p,tdee):200);
   if(objectif==='prise') kcal = tdee+300;
   kcal += (adj||0);
   return Math.max(1200, Math.min(5000, Math.round(kcal)));
@@ -633,6 +634,22 @@ async function logKcalDecision(bilanId, delta, raison, kcalCible, status, valeur
   }
 }
 
+// Variation de la tendance lissée du poids sur 14 jours (kg), en incluant
+// le poids saisi aujourd'hui. null si l'historique ne couvre pas 2 semaines.
+async function trendDelta14(newWeight){
+  if(typeof csTendance!=='function') return null;
+  var since = new Date(); since.setDate(since.getDate()-60);
+  var s = since.toISOString().slice(0,10);
+  var pts = [];
+  var rb = await sb.from('bilans').select('date,poids').eq('user_id',USER.id).gte('date',s);
+  (rb.data||[]).forEach(function(r){ if(r.poids) pts.push({date:String(r.date).slice(0,10), poids:r.poids}); });
+  var rp = await sb.from('pesees').select('date,poids').eq('user_id',USER.id).gte('date',s);
+  if(!rp.error) (rp.data||[]).forEach(function(r){ pts.push({date:String(r.date).slice(0,10), poids:r.poids}); });
+  var d = new Date();
+  pts.push({date: d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'), poids:newWeight});
+  return csVariation(csTendance(pts), 14);
+}
+
 async function checkAndAdjustKcal(newWeight, bilanId){
   var objectif = PROF.objectif;
   var banner = document.getElementById('adj-banner');
@@ -664,26 +681,31 @@ async function checkAndAdjustKcal(newWeight, bilanId){
   if(score !== null && score < 7){
     banner.className = 'adj-banner show adj-down';
     banner.innerHTML = '<strong>\ud83d\udc9b Un mot avant tout</strong><br>'
-      + 'Cette semaine semble avoir \u00e9t\u00e9 difficile sur plusieurs points. Plut\u00f4t que de changer encore les chiffres, '
-      + 'si vous d\u00e9sirez atteindre votre objectif, reprenez-vous en main \u2014 vous en \u00eates capable. '
-      + 'Le plan reste inchang\u00e9 cette semaine ; concentrons-nous sur la r\u00e9gularit\u00e9 avant d\'ajuster quoi que ce soit.';
+      + 'Cette semaine semble avoir \u00e9t\u00e9 difficile sur plusieurs points. '
+      + 'C\'est normal, \u00e7a arrive \u00e0 tout le monde. '
+      + 'Le plan reste inchang\u00e9 cette semaine. Choisissez <b>une seule</b> petite chose \u00e0 am\u00e9liorer (dans \u00ab Objectifs pour la semaine prochaine \u00bb), et n\'h\u00e9sitez pas \u00e0 en parler dans le chat : on avance ensemble.';
     await logKcalDecision(bilanId, 0, 'Semaine difficile (ressenti) \u2014 plan maintenu inchang\u00e9', computeKcalCible(profNow, currentAdj));
     return;
   }
 
   if(objectif==='perte' || objectif==='prise'){
-    var d1 = new Date(); d1.setDate(d1.getDate()-16);
-    var d2 = new Date(); d2.setDate(d2.getDate()-12);
-    var res = await sb.from('bilans').select('*').eq('user_id',USER.id)
-      .gte('date', d1.toISOString().slice(0,10)).lte('date', d2.toISOString().slice(0,10))
-      .order('date',{ascending:true}).limit(1);
-    if(!res.data || !res.data.length || !res.data[0].poids){
-      await logKcalDecision(bilanId, 0, 'Historique insuffisant (moins de 2 semaines de bilans) \u2014 aucun ajustement possible', computeKcalCible(profNow, currentAdj));
-      return;
+    // Priorité à la TENDANCE lissée (pesées rapides + bilans, voir
+    // objectif-poids.js) : comparer deux pesées isolées confond la perte
+    // réelle avec les variations d'eau (±1-2 kg). Repli sur l'ancienne
+    // comparaison bilan à bilan si l'historique est trop court.
+    var delta = await trendDelta14(newWeight);
+    if(delta === null){
+      var d1 = new Date(); d1.setDate(d1.getDate()-16);
+      var d2 = new Date(); d2.setDate(d2.getDate()-12);
+      var res = await sb.from('bilans').select('*').eq('user_id',USER.id)
+        .gte('date', d1.toISOString().slice(0,10)).lte('date', d2.toISOString().slice(0,10))
+        .order('date',{ascending:true}).limit(1);
+      if(!res.data || !res.data.length || !res.data[0].poids){
+        await logKcalDecision(bilanId, 0, 'Historique insuffisant (moins de 2 semaines de pes\u00e9es) \u2014 aucun ajustement possible', computeKcalCible(profNow, currentAdj));
+        return;
+      }
+      delta = newWeight - res.data[0].poids; // positif = prise, négatif = perte
     }
-
-    var oldWeight = res.data[0].poids;
-    var delta = newWeight - oldWeight; // positif = prise, n\u00e9gatif = perte
 
     // Trois situations possibles :
     // 1. Bonne progression (poids \u00e9volue dans le bon sens) \u2192 rien \u00e0 faire

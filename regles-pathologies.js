@@ -671,7 +671,7 @@ function calculateTargetsShared(profile){
   var tdee = hasMet ? bmr*1.2+p.activite_met_kcal : bmr*(af[act]||1.2);
   var objectif = p.objectif || (pathos.indexOf('obesity')>=0 ? 'perte' : 'maintien');
   var kcal = tdee;
-  if(objectif==='perte') kcal = tdee-200;
+  if(objectif==='perte') kcal = tdee-(typeof csDeficitPerte==='function'?csDeficitPerte(p,tdee):200);
   if(objectif==='prise') kcal = tdee+300;
   kcal += (p.kcal_adjustment||0);
   kcal = Math.max(1200, Math.min(5000, Math.round(kcal)));

@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<link rel="manifest" href="/manifest.json">
+<meta name="theme-color" content="#2d4f1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Cap Sant&#233;">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="/icon-180.png">
 <title>Cap Sant&#233; &#8212; Tableau de bord</title>
 <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -773,6 +780,66 @@ body {
   .patho-grid,.row2,.gender-row { grid-template-columns: 1fr; }
   .macros-row { grid-template-columns: 1fr 1fr; }
 }
+
+/* ── Accueil recentré (déc. 2026) : prochaine action, progression, détail repliable ── */
+.na-card { display:flex; gap:12px; align-items:center; background:var(--gold-l); border:1px solid rgba(45,79,28,0.18); border-radius:var(--r); padding:14px 16px; margin-bottom:14px; }
+.na-ico { flex:0 0 36px; height:36px; border-radius:50%; background:var(--card); display:flex; align-items:center; justify-content:center; font-size:1.05rem; }
+.na-body { flex:1; min-width:0; }
+.na-kicker { font-size:.64rem; text-transform:uppercase; letter-spacing:.6px; color:var(--sage); font-weight:600; }
+.na-ttl { font-size:.92rem; font-weight:600; color:var(--text); margin-top:1px; }
+.na-txt { font-size:.78rem; color:var(--text2); margin-top:2px; line-height:1.45; }
+.na-goal { font-size:.74rem; color:var(--text2); margin-top:6px; padding-top:6px; border-top:1px dashed rgba(45,79,28,0.2); }
+.na-btn { flex:0 0 auto; border:none; background:var(--gold); color:#fff; font:600 .76rem 'Inter',sans-serif; padding:9px 13px; border-radius:999px; cursor:pointer; min-height:36px; }
+
+.capp-card { background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:16px 18px; margin-bottom:14px; box-shadow:var(--sh); }
+.capp-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.capp-ttl { font-family:'Lora',serif; font-size:1rem; font-weight:600; }
+.capp-sub { font-size:.74rem; color:var(--text2); margin-top:2px; line-height:1.45; }
+.capp-big { font-family:'Lora',serif; font-size:1.5rem; font-weight:700; color:var(--gold); line-height:1.1; text-align:right; white-space:nowrap; }
+.capp-big small { display:block; font-family:'Inter',sans-serif; font-size:.64rem; font-weight:500; color:var(--text3); text-transform:uppercase; letter-spacing:.5px; }
+.capp-bar { height:8px; background:var(--bg2); border-radius:99px; margin:12px 0 6px; overflow:hidden; }
+.capp-bar > div { height:100%; background:var(--sage); border-radius:99px; transition:width .8s cubic-bezier(.4,0,.2,1); }
+.capp-legend { display:flex; justify-content:space-between; font-size:.68rem; color:var(--text3); }
+.capp-spark { width:100%; height:46px; margin-top:10px; display:block; }
+.capp-actions { display:flex; gap:8px; margin-top:12px; flex-wrap:wrap; }
+.capp-btn { border:1px solid var(--border2); background:var(--card2); color:var(--text); font:600 .76rem 'Inter',sans-serif; padding:8px 12px; border-radius:999px; cursor:pointer; min-height:36px; }
+.capp-btn.primary { background:var(--gold); color:#fff; border-color:var(--gold); }
+
+.quick-log { display:flex; gap:8px; margin:-4px 0 14px; }
+.ql-btn { flex:1; border:1px dashed var(--border2); background:transparent; color:var(--text2); font:500 .78rem 'Inter',sans-serif; padding:10px; border-radius:var(--r); cursor:pointer; min-height:40px; }
+.ql-btn:active { background:var(--gold-l); }
+
+#home-more #weight-motiv-card { display:none !important; }
+#home-more .motiv-row { grid-template-columns:1fr !important; }
+.home-more { margin:4px 0 18px; border:1px solid var(--border); border-radius:var(--r); background:var(--card2); }
+.home-more > summary { list-style:none; cursor:pointer; padding:14px 16px; display:flex; flex-direction:column; gap:2px; position:relative; }
+.home-more > summary::-webkit-details-marker { display:none; }
+.home-more > summary::after { content:''; position:absolute; right:18px; top:50%; width:8px; height:8px; border-right:2px solid var(--text3); border-bottom:2px solid var(--text3); transform:translateY(-70%) rotate(45deg); transition:transform .2s; }
+.home-more[open] > summary::after { transform:translateY(-30%) rotate(-135deg); }
+.hm-ttl { font-family:'Lora',serif; font-weight:600; font-size:.95rem; }
+.hm-sub { font-size:.74rem; color:var(--text2); padding-right:24px; }
+.home-more[open] { padding-bottom:4px; }
+.home-more > *:not(summary) { margin-left:10px; margin-right:10px; }
+
+/* Feuilles (pesée, favoris, rythme) */
+.cs-sheet-bg { position:fixed; inset:0; background:rgba(0,0,0,.38); z-index:900; display:none; align-items:flex-end; justify-content:center; }
+.cs-sheet-bg.on { display:flex; }
+.cs-sheet { background:var(--card); width:100%; max-width:520px; border-radius:18px 18px 0 0; padding:20px 18px calc(20px + env(safe-area-inset-bottom)); max-height:85vh; overflow-y:auto; box-shadow:0 -10px 40px rgba(0,0,0,.18); }
+.cs-sheet h3 { font-family:'Lora',serif; font-size:1.15rem; margin-bottom:4px; }
+.cs-sheet .cs-lead { font-size:.8rem; color:var(--text2); line-height:1.5; margin-bottom:14px; }
+.cs-row { display:flex; gap:8px; align-items:center; }
+.cs-inp { flex:1; padding:12px 14px; border:1px solid var(--border2); border-radius:10px; font:500 1.1rem 'Inter',sans-serif; background:var(--card2); color:var(--text); min-width:0; }
+.cs-choice { display:block; width:100%; text-align:left; border:1px solid var(--border2); background:var(--card); border-radius:12px; padding:12px 14px; margin-bottom:8px; cursor:pointer; font-family:'Inter',sans-serif; color:var(--text); }
+.cs-choice.on { border-color:var(--sage); background:var(--sage-l); }
+.cs-choice b { font-size:.88rem; }
+.cs-choice span { display:block; font-size:.74rem; color:var(--text2); margin-top:2px; }
+.cs-close { width:100%; margin-top:10px; border:none; background:none; color:var(--text2); font:500 .82rem 'Inter',sans-serif; padding:10px; cursor:pointer; }
+.cs-check { display:flex; gap:8px; align-items:center; font-size:.8rem; color:var(--text2); margin-top:12px; }
+.fav-item { display:flex; gap:10px; align-items:center; border:1px solid var(--border); border-radius:12px; padding:10px 12px; margin-bottom:8px; }
+.fav-item .fav-main { flex:1; min-width:0; cursor:pointer; }
+.fav-item .fav-name { font-weight:600; font-size:.86rem; }
+.fav-item .fav-det { font-size:.72rem; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fav-del { border:none; background:none; color:var(--text3); font-size:1rem; cursor:pointer; padding:6px; }
 </style>
 <script src="protect.js?v=3"></script>
 </head>
@@ -863,6 +930,12 @@ body {
        quotidien pour ne pas nourrir un rapport comptable &#224; l'alimentation. -->
   <!-- HYPERTENSION &#8212; sodium/potassium, carte ind&#233;pendante puisque c'est
        ce rep&#232;re-ci qui compte vraiment pour l'hypertension. -->
+  <!-- PROCHAINE ACTION : une seule chose à faire maintenant -->
+  <div class="na-card" id="next-action" style="display:none"></div>
+
+  <!-- PROGRESSION VERS L'OBJECTIF : tendance lissée du poids + projection -->
+  <div class="capp-card" id="cap-progress" style="display:none"></div>
+
   <div class="focus-card" id="focus-hta-card" style="display:none">
     <div class="focus-card-hdr">&#129474; Sodium &amp; potassium du jour</div>
     <div class="focus-card-txt" id="focus-hta-line">&#8212;</div>
@@ -873,6 +946,91 @@ body {
   <!-- L'ASSIETTE &#201;QUILIBR&#201;E &#8212; remplace la logique "combien de kcal" par
        "quelle forme prend mon assiette aujourd'hui" (v&#233;g&#233;taux/prot&#233;ines/
        f&#233;culents), visible uniquement en mode focus. -->
+  <a href="chat.html?v=3" id="accomp-link" style="text-decoration:none;color:inherit;display:none">
+    <div class="accomp-card" id="accomp-card">
+      <span class="accomp-ico" id="accomp-ico">&#128172;</span>
+      <div class="accomp-body">
+        <div class="accomp-ttl" id="accomp-ttl">Message de votre di&#233;t&#233;ticien</div>
+        <div class="accomp-sub" id="accomp-sub">&#8212;</div>
+      </div>
+      <svg class="card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+    </div>
+  </a>
+
+  <!-- SCORE SANT&#201; + description ensemble &#8212; cliquable partout -->
+  <!-- En Mode focus, #macros-row est déplacé ici par JS (voir renderDash)
+       -- pas à la toute première place de la page, après les cartes
+       spécifiques au Mode focus plutôt qu'avant elles. -->
+  <div id="macros-row-anchor"></div>
+
+  <div class="stitle">Mes repas</div>
+  <div class="meals-grid" id="meals-grid"></div>
+
+  <div class="quick-log" id="quick-log">
+    <button type="button" class="ql-btn" onclick="copyYesterday()">&#8635; Copier hier</button>
+    <button type="button" class="ql-btn" onclick="openFavoris()">&#9733; Mes repas favoris</button>
+  </div>
+  <div class="na-card" id="install-hint" style="display:none;background:var(--card2);border-color:var(--border)"></div>
+
+  <!-- SATIETY OVERRIDE &#8212; valide la journ&#233;e sur la base de la sensation
+       r&#233;elle, plut&#244;t que d'un niveau th&#233;orique atteint. Une fois valid&#233;e,
+       les repas restants ne sont plus pr&#233;sent&#233;s comme "&#224; compl&#233;ter" pour
+       le reste de la journ&#233;e. -->
+  <div id="focus-guidance-zone" style="margin-bottom:10px"></div>
+  <div id="satiety-zone" style="margin-bottom:14px"></div>
+
+  <details class="home-more" id="home-more">
+    <summary><span class="hm-ttl">Mon d&#233;tail nutritionnel du jour</span><span class="hm-sub" id="hm-sub">Score, qualit&#233;, r&#233;partition, assiette</span></summary>
+  <div class="score-hero" id="score-hero" onclick="openScoreDetail()" style="cursor:pointer" title="Voir vos valeurs nutritionnelles du jour">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 96 96">
+        <circle class="ring-bg" cx="48" cy="48" r="40"/>
+        <circle class="ring-fill" id="ring-f" cx="48" cy="48" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+      </svg>
+      <div class="ring-center">
+        <span class="ring-num" id="ring-num">&#8212;</span>
+        <span class="ring-sub">Score</span>
+      </div>
+    </div>
+    <div class="score-info">
+      <div class="score-ttl" id="score-ttl">Score Sant&#233;</div>
+      <div class="score-desc" id="score-desc">Ajoutez vos repas pour calculer votre score personnalis&#233;.</div>
+      <div id="score-pill"></div>
+    </div>
+    <svg class="card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
+  </div>
+
+  <!-- Qualit&#233; nutritionnelle + R&#233;partition journ&#233;e -->
+  <div id="extra-scores-row" style="display:none;flex-direction:column;gap:10px;margin-bottom:14px">
+    <div class="qn-compact-card">
+      <div class="qn-compact-hdr">
+        <span class="extra-score-ttl">Qualit&#233; nutritionnelle</span>
+        <span class="qn-compact-status" id="qn-status">&#8212;</span>
+      </div>
+      <div class="qn-mini-row" id="qn-mini-row">
+        <div class="qn-mini-item" id="qn-mini-diversite"><span class="qn-mini-dot"></span>Diversit&#233;</div>
+        <div class="qn-mini-item" id="qn-mini-fibres"><span class="qn-mini-dot"></span>Fibres</div>
+        <div class="qn-mini-item" id="qn-mini-legumes"><span class="qn-mini-dot"></span>L&#233;gumes / Fruits</div>
+        <div class="qn-mini-item" id="qn-mini-ultra"><span class="qn-mini-dot"></span>Peu transform&#233;</div>
+      </div>
+      <div class="extra-score-tip" id="qn-tip">Commencez &#224; remplir votre journal pour voir votre score.</div>
+      <div id="aut-summary-trigger-wrap" style="display:none;margin-top:8px">
+        <a href="#" onclick="openAUTSummary();return false" style="font-size:.74rem;color:var(--gold);text-decoration:none;font-weight:600">Voir la synth&#232;se des aliments ultra-transform&#233;s &#8594;</a>
+      </div>
+    </div>
+    <div class="extra-score-card">
+      <div class="extra-score-hdr">
+        <div>
+          <span class="extra-score-ttl">R&#233;partition journ&#233;e</span>
+          <div style="font-size:.68rem;color:var(--text3);margin-top:1px">R&#233;gularit&#233; des repas &#183; &#233;quilibre des apports</div>
+        </div>
+        <span class="extra-score-num" id="rj-num">&#8212;</span>
+      </div>
+      <div class="extra-score-bar"><div class="extra-score-fill" id="rj-bar" style="width:0%"></div></div>
+      <div class="extra-score-tip" id="rj-tip">Commencez &#224; remplir votre journal pour voir votre score.</div>
+    </div>
+  </div>
+
   <div class="plate-card" id="balanced-plate-card" style="display:none">
     <div class="focus-card-hdr">&#127869;&#65039; L'assiette &#233;quilibr&#233;e</div>
     <div class="focus-card-txt" id="plate-tgt-caption" style="margin-bottom:12px;font-size:.74rem"></div>
@@ -916,37 +1074,6 @@ body {
   <!-- VOTRE ACCOMPAGNEMENT &#8212; rend tangible la pr&#233;sence humaine promise sur
        la vitrine. Priorit&#233; &#224; un message r&#233;cent non lu du di&#233;t&#233;ticien ; &#224;
        d&#233;faut, le statut du bilan hebdomadaire. -->
-  <a href="chat.html?v=3" id="accomp-link" style="text-decoration:none;color:inherit;display:none">
-    <div class="accomp-card" id="accomp-card">
-      <span class="accomp-ico" id="accomp-ico">&#128172;</span>
-      <div class="accomp-body">
-        <div class="accomp-ttl" id="accomp-ttl">Message de votre di&#233;t&#233;ticien</div>
-        <div class="accomp-sub" id="accomp-sub">&#8212;</div>
-      </div>
-      <svg class="card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
-    </div>
-  </a>
-
-  <!-- SCORE SANT&#201; + description ensemble &#8212; cliquable partout -->
-  <div class="score-hero" id="score-hero" onclick="openScoreDetail()" style="cursor:pointer" title="Voir vos valeurs nutritionnelles du jour">
-    <div class="ring-wrap">
-      <svg viewBox="0 0 96 96">
-        <circle class="ring-bg" cx="48" cy="48" r="40"/>
-        <circle class="ring-fill" id="ring-f" cx="48" cy="48" r="40" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
-      </svg>
-      <div class="ring-center">
-        <span class="ring-num" id="ring-num">&#8212;</span>
-        <span class="ring-sub">Score</span>
-      </div>
-    </div>
-    <div class="score-info">
-      <div class="score-ttl" id="score-ttl">Score Sant&#233;</div>
-      <div class="score-desc" id="score-desc">Ajoutez vos repas pour calculer votre score personnalis&#233;.</div>
-      <div id="score-pill"></div>
-    </div>
-    <svg class="card-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M9 6l6 6-6 6"/></svg>
-  </div>
-
   <div class="motiv-row" id="motiv-row" style="display:none">
     <div class="motiv-card">
       <svg class="motiv-ico-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 14.5A2.5 2.5 0 0011 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 11-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 002.5 2.5z"/></svg>
@@ -977,53 +1104,9 @@ body {
     <div id="cardio-factors"></div>
   </div>
 
-  <!-- Qualit&#233; nutritionnelle + R&#233;partition journ&#233;e -->
-  <div id="extra-scores-row" style="display:none;flex-direction:column;gap:10px;margin-bottom:14px">
-    <div class="qn-compact-card">
-      <div class="qn-compact-hdr">
-        <span class="extra-score-ttl">Qualit&#233; nutritionnelle</span>
-        <span class="qn-compact-status" id="qn-status">&#8212;</span>
-      </div>
-      <div class="qn-mini-row" id="qn-mini-row">
-        <div class="qn-mini-item" id="qn-mini-diversite"><span class="qn-mini-dot"></span>Diversit&#233;</div>
-        <div class="qn-mini-item" id="qn-mini-fibres"><span class="qn-mini-dot"></span>Fibres</div>
-        <div class="qn-mini-item" id="qn-mini-legumes"><span class="qn-mini-dot"></span>L&#233;gumes / Fruits</div>
-        <div class="qn-mini-item" id="qn-mini-ultra"><span class="qn-mini-dot"></span>Peu transform&#233;</div>
-      </div>
-      <div class="extra-score-tip" id="qn-tip">Commencez &#224; remplir votre journal pour voir votre score.</div>
-      <div id="aut-summary-trigger-wrap" style="display:none;margin-top:8px">
-        <a href="#" onclick="openAUTSummary();return false" style="font-size:.74rem;color:var(--gold);text-decoration:none;font-weight:600">Voir la synth&#232;se des aliments ultra-transform&#233;s &#8594;</a>
-      </div>
-    </div>
-    <div class="extra-score-card">
-      <div class="extra-score-hdr">
-        <div>
-          <span class="extra-score-ttl">R&#233;partition journ&#233;e</span>
-          <div style="font-size:.68rem;color:var(--text3);margin-top:1px">R&#233;gularit&#233; des repas &#183; &#233;quilibre des apports</div>
-        </div>
-        <span class="extra-score-num" id="rj-num">&#8212;</span>
-      </div>
-      <div class="extra-score-bar"><div class="extra-score-fill" id="rj-bar" style="width:0%"></div></div>
-      <div class="extra-score-tip" id="rj-tip">Commencez &#224; remplir votre journal pour voir votre score.</div>
-    </div>
-  </div>
-
   <div id="diabete-buffer-badge" style="display:none;margin-bottom:10px"></div>
 
-  <!-- En Mode focus, #macros-row est déplacé ici par JS (voir renderDash)
-       -- pas à la toute première place de la page, après les cartes
-       spécifiques au Mode focus plutôt qu'avant elles. -->
-  <div id="macros-row-anchor"></div>
-
-  <div class="stitle">Mes repas</div>
-  <div class="meals-grid" id="meals-grid"></div>
-
-  <!-- SATIETY OVERRIDE &#8212; valide la journ&#233;e sur la base de la sensation
-       r&#233;elle, plut&#244;t que d'un niveau th&#233;orique atteint. Une fois valid&#233;e,
-       les repas restants ne sont plus pr&#233;sent&#233;s comme "&#224; compl&#233;ter" pour
-       le reste de la journ&#233;e. -->
-  <div id="focus-guidance-zone" style="margin-bottom:10px"></div>
-  <div id="satiety-zone" style="margin-bottom:14px"></div>
+  </details>
 
   <div class="stitle">Alertes sant&#233;</div>
   <div id="alerts-zone"></div>
@@ -1517,6 +1600,7 @@ body {
 <!-- R&#232;gles nutritionnelles partag&#233;es (diab&#232;te, c&#339;liaque &#224; venir, FODMAP &#224;
      venir) &#8212; m&#234;me fichier inclus dans plan-fixe.html et recette.html,
      pour qu'une correction faite ici profite partout automatiquement. -->
+<script src="objectif-poids.js?v=1"></script>
 <script src="regles-pathologies.js?v=11"></script>
 <script src="recettes-data.js?v=2"></script>
 <!-- Moteur de conseils nutritionnels (nutrition-*.js) — EXCEPTION SANCTIONNÉE
@@ -1798,7 +1882,7 @@ function calcTargets(){
     : bmr*(af[act]||1.2);
   var objectif = p.objectif || (pathos.indexOf('obesity')>=0 ? 'perte' : 'maintien');
   var kcal=tdee;
-  if(objectif==='perte') kcal = tdee-200;
+  if(objectif==='perte') kcal = tdee-(typeof csDeficitPerte==='function'?csDeficitPerte(p,tdee):200);
   if(objectif==='prise') kcal = tdee+300;
   // Ajustement adaptatif cumulatif : appliqu\u00e9 par le bilan hebdomadaire quand
   // le poids stagne 2 semaines (-200 si perte, +200 si prise). Jamais en
@@ -4331,6 +4415,7 @@ async function refreshDash(){
   }
 
   checkWeeklyAlcohol();
+  renderCapHome(entries, T, tgt);
 }
 
 // Suivi hebdomadaire de l'alcool \u2014 RESTAUR\u00c9 (perdu lors d'un incident
@@ -4369,6 +4454,348 @@ async function checkWeeklyAlcohol(){
     ? 'Vous \u00eates \u00e0 environ '+Math.round(totalUnits)+' verres cette semaine \u2014 au-del\u00e0 de la limite recommand\u00e9e de 10 verres par semaine.'
     : 'Environ '+Math.round(totalUnits)+' verres cette semaine, mais seulement '+alcoholFreeDays+' jour'+(alcoholFreeDays>1?'s':'')+' sans alcool \u2014 l\'id\u00e9al est d\'en pr\u00e9voir au moins 2.';
   box.innerHTML = '<div class="alert-item alert-warn"><span class="alert-ico">\ud83c\udf77</span><div><div class="alert-ttl">Rep\u00e8re hebdomadaire alcool</div>'+msg+'</div></div>';
+}
+
+// ═══════════════════════════════════════════════════════════════════════
+// ACCUEIL RECENTRÉ (déc. 2026) — prochaine action, progression vers
+// l'objectif (tendance lissée du poids), pesée rapide, rythme de perte,
+// copier hier, repas favoris. S'appuie sur objectif-poids.js.
+// Dégradation propre si la migration 20261220000000 n'a pas encore été
+// exécutée (table pesees / colonnes rythme_perte, repas_favoris absentes).
+// ═══════════════════════════════════════════════════════════════════════
+var CS_W = null; // cache des données de poids de la session
+
+function csFmtKg(v){ return (Math.round(v*10)/10).toFixed(1).replace('.', ','); }
+function csIsMissingSchema(err){
+  var m = (err && (err.message||'')) + ' ' + (err && err.code||'');
+  return /schema cache|does not exist|42P01|PGRST205|PGRST204|42703/i.test(m);
+}
+
+async function loadWeightData(force){
+  if(CS_W && !force) return CS_W;
+  var since = new Date(); since.setDate(since.getDate()-180);
+  var sinceStr = since.toISOString().slice(0,10);
+  var pts = [], peseesOk = true, lastPesee = null, objSemaine = null;
+
+  var rb = await sb.from('bilans').select('date,poids,objectifs_notes').eq('user_id',USER.id).order('date',{ascending:false}).limit(40);
+  if(rb.error) rb = await sb.from('bilans').select('date,poids').eq('user_id',USER.id).order('date',{ascending:false}).limit(40);
+  (rb.data||[]).forEach(function(b, i){
+    if(b.poids && b.date >= sinceStr) pts.push({date:String(b.date).slice(0,10), poids:b.poids});
+    if(i===0 && b.objectifs_notes){
+      var age = (Date.now() - Date.parse(String(b.date).slice(0,10)+'T12:00:00')) / 86400000;
+      if(age <= 8) objSemaine = b.objectifs_notes;
+    }
+  });
+
+  var rp = await sb.from('pesees').select('date,poids').eq('user_id',USER.id).gte('date',sinceStr).order('date',{ascending:true});
+  if(rp.error){ peseesOk = false; }
+  else (rp.data||[]).forEach(function(r){ pts.push({date:String(r.date).slice(0,10), poids:r.poids}); lastPesee = String(r.date).slice(0,10); });
+
+  var serie = csTendance(pts);
+  CS_W = { serie: serie, peseesOk: peseesOk, lastPesee: lastPesee, objSemaine: objSemaine };
+  return CS_W;
+}
+
+function csTdee(p){
+  var w=p.poids||70,h=p.taille||170,a=p.age||35,g=p.sexe||'F';
+  var bmr=g==='M'?10*w+6.25*h-5*a+5:10*w+6.25*h-5*a-161;
+  var af={sedentary:1.2,light:1.375,moderate:1.55,active:1.725,sportif:1.9};
+  return (p.activite_met_kcal>0) ? bmr*1.2+p.activite_met_kcal : bmr*(af[p.activite||'sedentary']||1.2);
+}
+
+async function renderCapHome(entries, T, tgt){
+  try{
+    var W = await loadWeightData(false);
+    renderCapProgress(W);
+    renderNextAction(entries, T, tgt, W);
+    renderHomeMoreSummary();
+    renderInstallHint();
+  }catch(e){ console.error('[Cap Santé] renderCapHome', e); }
+}
+
+// ── Progression vers l'objectif ─────────────────────────────────────────
+function renderCapProgress(W){
+  var el = document.getElementById('cap-progress');
+  if(!el) return;
+  var p = PROF||{};
+  var obj = p.objectif || ((p.pathologies||[]).indexOf('obesity')>=0 ? 'perte' : 'maintien');
+  var serie = W.serie;
+  var hide = p.masquer_poids === true;
+  var last = serie.length ? serie[serie.length-1] : null;
+  var actuel = last ? last.tendance : p.poids;
+  if(!actuel){ el.style.display='none'; return; }
+  var depart = p.poids_initial || (serie.length ? serie[0].poids : actuel);
+  var weighedToday = W.lastPesee === today();
+  var fixe = !!(p.plan_fixe && p.plan_fixe._active !== false && p.kcal_target);
+
+  var html = '', big = '', bar = '', legend = '', proj = '', note = '';
+  if(obj === 'perte'){
+    var perdu = depart - actuel;
+    big = (perdu >= 0.1 ? '\u2212'+csFmtKg(perdu) : csFmtKg(0))+' kg<small>depuis le d\u00e9part</small>';
+    if(p.poids_vise && depart > p.poids_vise){
+      var pct = Math.max(0, Math.min(100, (perdu/(depart-p.poids_vise))*100));
+      bar = '<div class="capp-bar"><div style="width:'+pct.toFixed(0)+'%"></div></div>';
+      legend = hide ? '<div class="capp-legend"><span>D\u00e9part</span><span>'+Math.round(pct)+' % du chemin</span><span>Objectif</span></div>'
+                    : '<div class="capp-legend"><span>'+csFmtKg(depart)+' kg</span><span>'+Math.round(pct)+' % du chemin</span><span>'+csFmtKg(p.poids_vise)+' kg</span></div>';
+    }
+    var pr = csProjection(Object.assign({}, p, {objectif:'perte'}), serie, csTdee(p));
+    if(pr && pr.atteint) proj = 'Objectif atteint \ud83c\udf89 Parlez-en \u00e0 votre di\u00e9t\u00e9ticien pour passer en maintien.';
+    else if(pr && pr.date){
+      var mois = pr.date.toLocaleDateString('fr-BE', {month:'long', year:'numeric'});
+      proj = (pr.source==='observe' ? '\u00c0 votre rythme actuel' : 'Au rythme pr\u00e9vu')+', objectif vers <b>'+mois+'</b>.';
+    }
+    var v28 = csVariation(serie, 28);
+    if(v28 !== null && actuel && (-v28/4) > actuel*0.01){
+      note = '<div class="capp-sub" style="color:var(--amber);margin-top:8px">Vous perdez plus de 1 % de votre poids par semaine. C\'est rapide : veillez \u00e0 manger suffisamment et parlez-en dans le chat si vous avez faim ou \u00eates fatigu\u00e9(e).</div>';
+    }
+  } else if(obj === 'prise'){
+    var pris = actuel - depart;
+    big = (pris >= 0.1 ? '+'+csFmtKg(pris) : csFmtKg(0))+' kg<small>depuis le d\u00e9part</small>';
+  } else {
+    var v14 = csVariation(serie, 14);
+    big = (v14===null ? 'Stable' : (Math.abs(v14) < 0.5 ? 'Stable' : (v14>0?'+':'\u2212')+csFmtKg(Math.abs(v14))+' kg'))+'<small>sur 2 semaines</small>';
+  }
+
+  var sub = hide ? 'Vous avez choisi de ne voir que la tendance.' : 'Tendance liss\u00e9e : <b>'+csFmtKg(actuel)+' kg</b>'+(p.poids_vise && obj!=='maintien' ? ' \u00b7 objectif '+csFmtKg(p.poids_vise)+' kg' : '');
+
+  var spark = '';
+  var pts = serie.slice(-40);
+  if(pts.length >= 3){
+    var vals = pts.map(function(x){return x.tendance;});
+    var mn = Math.min.apply(null, vals), mx = Math.max.apply(null, vals), rg = Math.max(0.5, mx-mn);
+    var Wd = 300, Hd = 46;
+    var d = pts.map(function(x,i){ var X = i*(Wd/(pts.length-1)), Y = 4+(1-(x.tendance-mn)/rg)*(Hd-8); return (i?'L':'M')+X.toFixed(1)+','+Y.toFixed(1); }).join(' ');
+    spark = '<svg class="capp-spark" viewBox="0 0 '+Wd+' '+Hd+'" preserveAspectRatio="none" aria-label="\u00c9volution de la tendance du poids"><path d="'+d+'" fill="none" stroke="var(--sage)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
+  }
+
+  var rk = (CS_RYTHMES[p.rythme_perte] ? p.rythme_perte : 'standard');
+  var actions = '<div class="capp-actions">'
+    + (weighedToday ? '<button class="capp-btn" onclick="openWeighIn()">\u2713 Pes\u00e9(e) aujourd\'hui</button>' : '<button class="capp-btn primary" onclick="openWeighIn()">Me peser</button>')
+    + (obj==='perte' && !fixe ? '<button class="capp-btn" onclick="openRythme()">Rythme : '+CS_RYTHMES[rk].label+'</button>' : '')
+    + '</div>';
+
+  html = '<div class="capp-top"><div><div class="capp-ttl">Mon cap</div><div class="capp-sub">'+sub+'</div></div>'
+    + '<div class="capp-big">'+big+'</div></div>'
+    + bar + legend + spark
+    + (proj ? '<div class="capp-sub" style="margin-top:8px">'+proj+'</div>' : '')
+    + note + actions;
+  el.innerHTML = html;
+  el.style.display = 'block';
+}
+
+// ── Prochaine action ───────────────────────────────────────────────────
+function renderNextAction(entries, T, tgt, W){
+  var el = document.getElementById('next-action');
+  if(!el) return;
+  var p = PROF||{};
+  var h = new Date().getHours();
+  var has = function(m){ return entries.some(function(e){ return e.repas===m; }); };
+  var obj = p.objectif || 'maintien';
+  var hideK = p.hide_exact_kcal === true;
+  var a = null;
+
+  if(!entries.length && h < 11) a = {i:'\u2600\ufe0f', k:'Pour commencer', t:'Notez votre petit-d\u00e9jeuner', x:'Si vous n\'en prenez pas, passez simplement au d\u00e9jeuner.', b:'Ajouter', fn:"goJournal('breakfast')"};
+  else if(!has('lunch') && h >= 12 && h < 17) a = {i:'\ud83c\udf7d\ufe0f', k:'Maintenant', t:'Ajoutez votre d\u00e9jeuner', x:'Le noter juste apr\u00e8s le repas prend moins de 30 secondes.', b:'Ajouter', fn:"goJournal('lunch')"};
+  else if(!has('dinner') && h >= 19) a = {i:'\ud83c\udf19', k:'Ce soir', t:'Ajoutez votre souper', x:'Pour que la journ\u00e9e soit compl\u00e8te.', b:'Ajouter', fn:"goJournal('dinner')"};
+  else if(T.kcal > tgt.kcal*1.08 && entries.length) a = {i:'\ud83e\udd1d', k:'Pas de panique', t:'Journ\u00e9e un peu au-dessus', x:'Une journ\u00e9e ne fait pas une tendance. Demain, reprenez simplement votre rythme habituel, sans chercher \u00e0 compenser en mangeant moins.'};
+  else if(h >= 14 && T.prot < tgt.prot*0.5 && (tgt.kcal - T.kcal) > 150) a = {i:'\ud83e\udd5a', k:'Petit coup de pouce', t:'Un peu plus de prot\u00e9ines', x:'Elles calent et prot\u00e8gent vos muscles : yaourt grec, skyr, \u0153ufs, lentilles, poulet, poisson\u2026'+(hideK?'':' Il vous en manque environ '+Math.round(tgt.prot-T.prot)+' g.'), b:'Ajouter', fn:"goJournal('"+(h<18?'snack':'dinner')+"')"};
+  else if(h >= 16 && !has('dinner') && T.fibres < (tgt.fibres||27)*0.5) a = {i:'\ud83e\udd66', k:'Pour ce soir', t:'Des l\u00e9gumes au souper', x:'Une belle portion de l\u00e9gumes (la moiti\u00e9 de l\'assiette) rassasie pour peu de calories.'};
+  else if((obj==='perte'||obj==='prise') && W.peseesOk && (!W.lastPesee || (Date.now()-Date.parse(W.lastPesee+'T12:00:00'))/86400000 > 7)) a = {i:'\u2696\ufe0f', k:'Cette semaine', t:'Une petite pes\u00e9e ?', x:'Id\u00e9alement le matin, \u00e0 jeun. C\'est la tendance qui compte, pas le chiffre du jour.', b:'Me peser', fn:'openWeighIn()'};
+  else if(entries.length) a = {i:'\ud83e\udded', k:'Aujourd\'hui', t:'Vous \u00eates sur la bonne route', x:'Continuez comme \u00e7a. La r\u00e9gularit\u00e9 compte plus que la perfection.'};
+
+  if(!a){ el.style.display='none'; return; }
+  el.innerHTML = '<div class="na-ico">'+a.i+'</div><div class="na-body"><div class="na-kicker">'+a.k+'</div><div class="na-ttl">'+a.t+'</div><div class="na-txt">'+a.x+'</div>'
+    + (W.objSemaine ? '<div class="na-goal">\ud83c\udfaf Votre objectif de la semaine : <b>'+esc(W.objSemaine.length>110?W.objSemaine.slice(0,110)+'\u2026':W.objSemaine)+'</b></div>' : '')
+    + '</div>' + (a.b ? '<button class="na-btn" onclick="'+a.fn+'">'+a.b+'</button>' : '');
+  el.style.display = 'flex';
+}
+
+function renderHomeMoreSummary(){
+  var det = document.getElementById('home-more');
+  var sub = document.getElementById('hm-sub');
+  if(!det || !sub) return;
+  if(!det.dataset.bound){
+    det.dataset.bound = '1';
+    try{ if(localStorage.getItem('cs_home_more_open')==='1') det.open = true; }catch(e){}
+    det.addEventListener('toggle', function(){ try{ localStorage.setItem('cs_home_more_open', det.open?'1':'0'); }catch(e){} });
+  }
+  var hero = document.getElementById('score-hero');
+  var num = document.getElementById('ring-num');
+  var scoreTxt = (hero && hero.style.display!=='none' && num && /\d/.test(num.textContent)) ? 'Score Sant\u00e9 '+num.textContent.trim()+'/100 \u00b7 ' : '';
+  sub.textContent = scoreTxt + 'qualit\u00e9, r\u00e9partition, assiette, indicateurs';
+}
+
+// ── Invitation à installer l'app (PWA) ─────────────────────────────────
+var CS_INSTALL_EVT = null;
+window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); CS_INSTALL_EVT = e; renderInstallHint(); });
+function csIsStandalone(){ return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true; }
+function renderInstallHint(){
+  var el = document.getElementById('install-hint'); if(!el) return;
+  var dismissed = false; try{ dismissed = localStorage.getItem('cs_install_dismissed')==='1'; }catch(e){}
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  if(csIsStandalone() || dismissed || (!CS_INSTALL_EVT && !ios)){ el.style.display='none'; return; }
+  var txt = CS_INSTALL_EVT
+    ? 'Ajoutez Cap Sant\u00e9 \u00e0 votre \u00e9cran d\'accueil pour l\'ouvrir comme une vraie application.'
+    : 'Sur iPhone : touchez <b>Partager</b> \u2192 <b>Sur l\'\u00e9cran d\'accueil</b>. Cap Sant\u00e9 s\'ouvrira comme une vraie application.';
+  el.innerHTML = '<div class="na-ico">\ud83d\udcf2</div><div class="na-body"><div class="na-ttl">Installer l\'application</div><div class="na-txt">'+txt+'</div></div>'
+    + (CS_INSTALL_EVT ? '<button class="na-btn" onclick="csInstall()">Installer</button>' : '')
+    + '<button class="fav-del" aria-label="Masquer" onclick="csDismissInstall()">\u2715</button>';
+  el.style.display = 'flex';
+}
+async function csInstall(){ if(!CS_INSTALL_EVT) return; CS_INSTALL_EVT.prompt(); try{ await CS_INSTALL_EVT.userChoice; }catch(e){} CS_INSTALL_EVT = null; renderInstallHint(); }
+function csDismissInstall(){ try{ localStorage.setItem('cs_install_dismissed','1'); }catch(e){} renderInstallHint(); }
+
+// ── Feuilles (bottom sheets) ───────────────────────────────────────────
+function csSheet(html){
+  var bg = document.getElementById('cs-sheet-bg');
+  if(!bg){
+    bg = document.createElement('div');
+    bg.id = 'cs-sheet-bg'; bg.className = 'cs-sheet-bg';
+    bg.addEventListener('click', function(e){ if(e.target===bg) csCloseSheet(); });
+    document.body.appendChild(bg);
+  }
+  bg.innerHTML = '<div class="cs-sheet" role="dialog" aria-modal="true">'+html+'<button class="cs-close" onclick="csCloseSheet()">Fermer</button></div>';
+  bg.classList.add('on');
+}
+function csCloseSheet(){ var bg=document.getElementById('cs-sheet-bg'); if(bg) bg.classList.remove('on'); }
+
+function openWeighIn(){
+  var p = PROF||{};
+  csSheet('<h3>\u2696\ufe0f Ma pes\u00e9e</h3>'
+    + '<div class="cs-lead">Le matin, \u00e0 jeun, apr\u00e8s \u00eatre pass\u00e9(e) aux toilettes. Le poids varie d\'1 \u00e0 2 kg d\'un jour \u00e0 l\'autre (eau, sel, digestion) : Cap Sant\u00e9 lisse ces variations et vous montre la <b>tendance</b>. Une pes\u00e9e par semaine suffit ; plus souvent, c\'est encore plus pr\u00e9cis, mais ce n\'est jamais obligatoire.</div>'
+    + '<div class="cs-row"><input class="cs-inp" id="cs-w-inp" type="text" inputmode="decimal" placeholder="Ex : 72,4" aria-label="Poids en kg"><span style="font-weight:600;color:var(--text2)">kg</span></div>'
+    + '<label class="cs-check"><input type="checkbox" id="cs-w-hide" '+(p.masquer_poids?'checked':'')+'> Ne pas m\'afficher les chiffres, seulement la tendance</label>'
+    + '<button class="capp-btn primary" style="width:100%;margin-top:14px;padding:12px" onclick="saveWeighIn()">Enregistrer</button>');
+  setTimeout(function(){ var i=document.getElementById('cs-w-inp'); if(i) i.focus(); }, 80);
+}
+
+async function saveWeighIn(){
+  var v = parseFloat(String(document.getElementById('cs-w-inp').value).replace(',', '.'));
+  var hide = document.getElementById('cs-w-hide').checked;
+  if(!(v > 25 && v < 400)){ toast('\u26a0\ufe0f Entrez un poids valide (ex : 72,4)'); return; }
+  v = Math.round(v*10)/10;
+  var r = await sb.from('pesees').upsert({user_id:USER.id, date:today(), poids:v}, {onConflict:'user_id,date'});
+  if(r.error && !csIsMissingSchema(r.error)){ toast('\u274c '+r.error.message); return; }
+  var upd = {poids:v};
+  if(!PROF.poids_initial) upd.poids_initial = PROF.poids || v;
+  var sp = await saveProf(upd);
+  if(!sp.ok){ toast('\u274c '+sp.error); return; }
+  if(!!PROF.masquer_poids !== hide){
+    var sh = await saveProf({masquer_poids: hide});
+    if(!sh.ok && !csIsMissingSchema({message:sh.error})) console.warn(sh.error);
+  }
+  csCloseSheet();
+  toast(r.error ? '\u2705 Poids mis \u00e0 jour' : '\u2705 Pes\u00e9e enregistr\u00e9e');
+  CS_W = null;
+  refreshDash();
+}
+
+function openRythme(){
+  var p = PROF||{};
+  var cur = CS_RYTHMES[p.rythme_perte] ? p.rythme_perte : 'standard';
+  var tdee = csTdee(p);
+  var html = '<h3>Mon rythme de perte</h3><div class="cs-lead">Choisissez le rythme qui vous convient. Un rythme que vous tenez vaut mieux qu\'un rythme rapide que vous abandonnez. Les calories ne descendent jamais sous un seuil de s\u00e9curit\u00e9, et le rythme ralentit automatiquement \u00e0 l\'approche de votre objectif.</div>';
+  ['doux','standard','soutenu'].forEach(function(k){
+    var kg = csPerteHebdoAttendue(Object.assign({}, p, {rythme_perte:k}), tdee);
+    var g = Math.round(kg*1000/50)*50;
+    html += '<button class="cs-choice'+(k===cur?' on':'')+'" onclick="saveRythme(\''+k+'\')"><b>'+CS_RYTHMES[k].label+'</b> \u00b7 environ '+g+' g par semaine<span>'+CS_RYTHMES[k].desc+'</span></button>';
+  });
+  csSheet(html);
+}
+
+async function saveRythme(k){
+  if(!CS_RYTHMES[k]) return;
+  var r = await saveProf({rythme_perte:k});
+  if(!r.ok){
+    toast(csIsMissingSchema({message:r.error}) ? '\u26a0\ufe0f Fonction bient\u00f4t disponible (mise \u00e0 jour de la base en cours)' : '\u274c '+r.error);
+    return;
+  }
+  csCloseSheet();
+  toast('\u2705 Rythme \u00ab '+CS_RYTHMES[k].label+' \u00bb appliqu\u00e9');
+  refreshDash();
+}
+
+// ── Copier hier ────────────────────────────────────────────────────────
+async function copyYesterday(){
+  var y = new Date(); y.setDate(y.getDate()-1);
+  var yStr = y.getFullYear()+'-'+String(y.getMonth()+1).padStart(2,'0')+'-'+String(y.getDate()).padStart(2,'0');
+  var r = await sb.from('journal').select('*').eq('user_id',USER.id).eq('date',yStr).order('id');
+  var rows = r.data||[];
+  if(!rows.length){ toast('Rien \u00e0 copier : votre journal d\'hier est vide'); return; }
+  var todayRows = await getEntries();
+  var msg = 'Copier les '+rows.length+' aliment(s) d\'hier dans la journ\u00e9e d\'aujourd\'hui ?'
+    + (todayRows.length ? '\n\nIls s\'ajouteront \u00e0 ce que vous avez d\u00e9j\u00e0 not\u00e9 aujourd\'hui.' : '')
+    + '\n\nVous pourrez ensuite modifier ou supprimer chaque aliment.';
+  if(!confirm(msg)) return;
+  var inserts = rows.map(function(e){ var c=Object.assign({}, e); delete c.id; delete c.created_at; c.user_id=USER.id; c.date=today(); return c; });
+  var ins = await sb.from('journal').insert(inserts);
+  if(ins.error){ toast('\u274c '+ins.error.message); return; }
+  toast('\u2705 Journ\u00e9e d\'hier copi\u00e9e');
+  afterJournalChange();
+}
+
+// ── Repas favoris ──────────────────────────────────────────────────────
+function csFavs(){ var f = (PROF && PROF.repas_favoris); return Array.isArray(f) ? f : []; }
+
+async function openFavoris(){
+  var favs = csFavs();
+  var hideK = PROF && PROF.hide_exact_kcal === true;
+  var html = '<h3>\u2b50 Mes repas favoris</h3><div class="cs-lead">Enregistrez vos repas habituels pour les ajouter en un geste.</div>';
+  if(favs.length){
+    html += favs.map(function(f, i){
+      var kc = (f.items||[]).reduce(function(s,e){return s+(e.kcal||0);},0);
+      var det = (f.items||[]).map(function(e){return e.aliment;}).join(', ');
+      return '<div class="fav-item"><div class="fav-main" onclick="addFavori('+i+')"><div class="fav-name">'+esc(f.nom)+(hideK?'':' \u00b7 '+Math.round(kc)+' kcal')+'</div><div class="fav-det">'+esc(det)+'</div></div>'
+        + '<button class="capp-btn primary" onclick="addFavori('+i+')">Ajouter</button><button class="fav-del" aria-label="Supprimer" onclick="delFavori('+i+')">\u2715</button></div>';
+    }).join('');
+  } else {
+    html += '<div class="cs-lead" style="font-style:italic">Aucun favori pour l\'instant.</div>';
+  }
+  var entries = await getEntries();
+  var meals = activeMealIds().filter(function(m){ return entries.some(function(e){return e.repas===m;}); });
+  if(meals.length){
+    html += '<div class="stitle" style="margin-top:14px">Enregistrer un repas d\'aujourd\'hui</div>'
+      + meals.map(function(m){
+          var n = entries.filter(function(e){return e.repas===m;}).length;
+          return '<button class="cs-choice" onclick="saveFavori(\''+m+'\')"><b>'+MEAL_META[m].l+'</b><span>'+n+' aliment(s)</span></button>';
+        }).join('');
+  }
+  csSheet(html);
+}
+
+async function saveFavori(meal){
+  var entries = (await getEntries()).filter(function(e){ return e.repas===meal; });
+  if(!entries.length) return;
+  var nom = prompt('Nom de ce repas favori :', 'Mon '+MEAL_META[meal].l.toLowerCase()+' habituel');
+  if(nom === null) return;
+  nom = (nom.trim() || MEAL_META[meal].l).slice(0, 60);
+  var items = entries.map(function(e){ var c=Object.assign({}, e); delete c.id; delete c.created_at; delete c.user_id; delete c.date; return c; });
+  var favs = csFavs().concat([{nom:nom, repas:meal, items:items}]).slice(-20);
+  var r = await saveProf({repas_favoris:favs});
+  if(!r.ok){ toast(csIsMissingSchema({message:r.error}) ? '\u26a0\ufe0f Favoris bient\u00f4t disponibles (mise \u00e0 jour de la base en cours)' : '\u274c '+r.error); return; }
+  toast('\u2b50 \u00ab '+nom+' \u00bb enregistr\u00e9');
+  openFavoris();
+}
+
+async function addFavori(i){
+  var f = csFavs()[i]; if(!f) return;
+  var h = new Date().getHours();
+  var meal = f.repas || (h<11?'breakfast':h<15?'lunch':h<18?'snack':'dinner');
+  var inserts = (f.items||[]).map(function(e){ var c=Object.assign({}, e); c.user_id=USER.id; c.date=today(); c.repas=meal; return c; });
+  var r = await sb.from('journal').insert(inserts);
+  if(r.error){ toast('\u274c '+r.error.message); return; }
+  csCloseSheet();
+  toast('\u2705 '+f.nom+' ajout\u00e9');
+  afterJournalChange();
+}
+
+async function delFavori(i){
+  var favs = csFavs().slice(); var f = favs[i]; if(!f) return;
+  if(!confirm('Supprimer le favori \u00ab '+f.nom+' \u00bb ?')) return;
+  favs.splice(i,1);
+  var r = await saveProf({repas_favoris:favs});
+  if(!r.ok){ toast('\u274c '+r.error); return; }
+  openFavoris();
 }
 
 // \u2500\u2500 JOURNAL PAGE \u2500\u2500
@@ -7506,6 +7933,9 @@ function loadCiqualMicronutrimentsOverlay(){
     console.log('Micronutriments enrichis automatiquement : '+r.data.length+' aliments');
   }).catch(function(){console.warn('Overlay micronutriments non charg\u00e9');});
 }
+</script>
+<script>
+if('serviceWorker' in navigator){ window.addEventListener('load', function(){ navigator.serviceWorker.register('/sw.js').catch(function(e){ console.warn('[Cap Sant\u00e9] SW', e); }); }); }
 </script>
 </body>
 </html>
