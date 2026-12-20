@@ -4677,11 +4677,15 @@ function csIsStandalone(){ return (window.matchMedia && window.matchMedia('(disp
 function renderInstallHint(){
   var el = document.getElementById('install-hint'); if(!el) return;
   var dismissed = false; try{ dismissed = localStorage.getItem('cs_install_dismissed')==='1'; }catch(e){}
-  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
-  if(csIsStandalone() || dismissed || (!CS_INSTALL_EVT && !ios)){ el.style.display='none'; return; }
-  var txt = CS_INSTALL_EVT
-    ? 'Ajoutez Cap Sant\u00e9 \u00e0 votre \u00e9cran d\'accueil pour l\'ouvrir comme une vraie application.'
-    : 'Sur iPhone : touchez <b>Partager</b> \u2192 <b>Sur l\'\u00e9cran d\'accueil</b>. Cap Sant\u00e9 s\'ouvrira comme une vraie application.';
+  var ua = navigator.userAgent;
+  var ios = /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  var android = /android/i.test(ua);
+  if(csIsStandalone() || dismissed || (!CS_INSTALL_EVT && !ios && !android)){ el.style.display='none'; return; }
+  var txt;
+  if(CS_INSTALL_EVT) txt = 'Ajoutez Cap Sant\u00e9 \u00e0 votre \u00e9cran d\'accueil pour l\'ouvrir comme une vraie application.';
+  else if(ios) txt = 'Sur iPhone : touchez <b>Partager</b> \u2192 <b>Sur l\'\u00e9cran d\'accueil</b>. Cap Sant\u00e9 s\'ouvrira comme une vraie application.';
+  else if(/samsungbrowser/i.test(ua)) txt = 'Touchez le menu <b>\u2261</b> en bas \u2192 <b>Ajouter la page \u00e0</b> \u2192 <b>\u00c9cran d\'accueil</b>. Cap Sant\u00e9 s\'ouvrira comme une vraie application.';
+  else txt = 'Ouvrez le menu de votre navigateur (<b>\u22ee</b>) \u2192 <b>Ajouter \u00e0 l\'\u00e9cran d\'accueil</b> ou <b>Installer l\'application</b>. Cap Sant\u00e9 s\'ouvrira comme une vraie application.';
   el.innerHTML = '<div class="na-ico">\ud83d\udcf2</div><div class="na-body"><div class="na-ttl">Installer l\'application</div><div class="na-txt">'+txt+'</div></div>'
     + (CS_INSTALL_EVT ? '<button class="na-btn" onclick="csInstall()">Installer</button>' : '')
     + '<button class="fav-del" aria-label="Masquer" onclick="csDismissInstall()">\u2715</button>';
