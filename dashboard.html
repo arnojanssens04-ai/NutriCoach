@@ -971,6 +971,7 @@ body {
     <button type="button" class="ql-btn" onclick="openFavoris()">&#9733; Mes repas favoris</button>
   </div>
   <div class="na-card" id="install-hint" style="display:none;background:var(--card2);border-color:var(--border)"></div>
+  <div class="na-card" id="push-hint" style="display:none;background:var(--card2);border-color:var(--border)"></div>
 
   <!-- SATIETY OVERRIDE &#8212; valide la journ&#233;e sur la base de la sensation
        r&#233;elle, plut&#244;t que d'un niveau th&#233;orique atteint. Une fois valid&#233;e,
@@ -1221,6 +1222,23 @@ body {
     <div class="prof-card-hdr"><span>&#9878;&#65039; &#201;volution du poids</span></div>
     <div class="prof-card-body">
       <div class="pw-chart" id="pw-chart"></div>
+    </div>
+  </div>
+
+  <!-- RAPPELS : notifications sur le téléphone (Web Push) + e-mail de secours -->
+  <div class="prof-card" id="p-rappels-card">
+    <div class="prof-card-hdr"><span>&#128276; Mes rappels</span></div>
+    <div class="prof-card-body">
+      <div class="settings-row-sub" id="rp-status" style="margin-bottom:10px">&#8230;</div>
+      <div class="capp-actions" id="rp-actions" style="margin:0 0 12px"></div>
+      <div class="settings-row"><div class="settings-row-txt"><div class="settings-row-lbl">Pes&#233;e</div><div class="settings-row-sub">Un rappel le matin si votre dernier poids date d'une semaine ou plus.</div></div>
+        <div class="switch" id="rp-sw-pesee" onclick="toggleRappel('pesee')" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div></div>
+      <div class="settings-row"><div class="settings-row-txt"><div class="settings-row-lbl">Repas</div><div class="settings-row-sub">Vers 14h et 21h si le d&#233;jeuner ou le souper n'est pas encore not&#233;.</div></div>
+        <div class="switch" id="rp-sw-repas" onclick="toggleRappel('repas')" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div></div>
+      <div class="settings-row"><div class="settings-row-txt"><div class="settings-row-lbl">Jour du bilan</div><div class="settings-row-sub">Un rappel le matin de votre jour de bilan.</div></div>
+        <div class="switch" id="rp-sw-bilan" onclick="toggleRappel('bilan')" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div></div>
+      <div class="settings-row"><div class="settings-row-txt"><div class="settings-row-lbl">Par e-mail si pas de notifications</div><div class="settings-row-sub">Pes&#233;e et bilan uniquement, pour les appareils o&#249; les notifications ne sont pas activ&#233;es.</div></div>
+        <div class="switch" id="rp-sw-email" onclick="toggleRappel('email')" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div></div>
     </div>
   </div>
 
@@ -4510,6 +4528,7 @@ async function renderCapHome(entries, T, tgt){
     renderNextAction(entries, T, tgt, W);
     renderHomeMoreSummary();
     renderInstallHint();
+    renderPushHint();
     checkWeighInRequired(W);
   }catch(e){ console.error('[Cap Santé] renderCapHome', e); }
 }
@@ -4670,6 +4689,104 @@ function renderInstallHint(){
 }
 async function csInstall(){ if(!CS_INSTALL_EVT) return; CS_INSTALL_EVT.prompt(); try{ await CS_INSTALL_EVT.userChoice; }catch(e){} CS_INSTALL_EVT = null; renderInstallHint(); }
 function csDismissInstall(){ try{ localStorage.setItem('cs_install_dismissed','1'); }catch(e){} renderInstallHint(); }
+
+// ── Rappels par notification (Web Push) ────────────────────────────────
+// Clé publique VAPID (la clé privée est un secret de l'Edge Function
+// rappels-push dans Supabase). Les envois se font côté serveur, chaque
+// heure, via pg_cron ; ici on ne fait que s'abonner / se désabonner.
+var CS_VAPID_PUBLIC = 'BKE8-BDPIQg6oEHX5vP23gg3nK6X35n7VxRfKUBAQsNUk2NIIZEkIKO7XirCvOEQRn-MOwa6xM-4CxyRXeJttQs';
+var CS_RAPPELS_FN = SURL + '/functions/v1/rappels-push';
+function csPushSupported(){ return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window); }
+function csIsIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+function csB64ToU8(b){ b = b.replace(/-/g,'+').replace(/_/g,'/'); while(b.length%4) b+='='; var r = atob(b), a = new Uint8Array(r.length); for(var i=0;i<r.length;i++) a[i]=r.charCodeAt(i); return a; }
+function csRappelPrefs(){ return Object.assign({pesee:true, repas:true, bilan:true, email:true}, (PROF && PROF.rappels) || {}); }
+
+async function csCurrentSub(){
+  if(!csPushSupported()) return null;
+  try{ var reg = await navigator.serviceWorker.getRegistration('/'); if(!reg) return null; return await reg.pushManager.getSubscription(); }catch(e){ return null; }
+}
+
+async function csEnablePush(){
+  if(!csPushSupported()){
+    toast(csIsIOS() && !csIsStandalone() ? 'Sur iPhone, ajoutez d\u2019abord Cap Sant\u00e9 \u00e0 l\u2019\u00e9cran d\u2019accueil' : 'Notifications non disponibles sur ce navigateur');
+    return false;
+  }
+  var perm = await Notification.requestPermission();
+  if(perm !== 'granted'){ toast('Notifications refus\u00e9es. Vous pouvez les autoriser dans les r\u00e9glages du t\u00e9l\u00e9phone.'); renderRappelsCard(); renderPushHint(); return false; }
+  try{
+    var reg = await navigator.serviceWorker.register('/sw.js');
+    await navigator.serviceWorker.ready;
+    var sub = await reg.pushManager.getSubscription();
+    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey: csB64ToU8(CS_VAPID_PUBLIC) });
+    var j = sub.toJSON();
+    var r = await sb.from('push_subscriptions').upsert({ user_id:USER.id, endpoint:j.endpoint, p256dh:j.keys.p256dh, auth:j.keys.auth, user_agent:navigator.userAgent.slice(0,200) }, { onConflict:'endpoint' });
+    if(r.error){ toast('\u274c '+(csIsMissingSchema(r.error) ? 'Rappels bient\u00f4t disponibles (mise \u00e0 jour de la base en cours)' : r.error.message)); return false; }
+    toast('\ud83d\udd14 Rappels activ\u00e9s sur cet appareil');
+    renderRappelsCard(); renderPushHint();
+    return true;
+  }catch(e){ console.error('[Cap Sant\u00e9] push', e); toast('\u274c Activation impossible : '+(e && e.message || e)); return false; }
+}
+
+async function csDisablePush(){
+  var sub = await csCurrentSub();
+  if(sub){ try{ await sb.from('push_subscriptions').delete().eq('endpoint', sub.endpoint); }catch(e){} try{ await sub.unsubscribe(); }catch(e){} }
+  toast('Rappels d\u00e9sactiv\u00e9s sur cet appareil');
+  renderRappelsCard();
+}
+
+async function csTestPush(){
+  var sess = await sb.auth.getSession();
+  var tok = sess && sess.data && sess.data.session && sess.data.session.access_token;
+  try{
+    var res = await fetch(CS_RAPPELS_FN, { method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+tok, 'apikey':SKEY }, body: JSON.stringify({test:true}) });
+    var j = await res.json().catch(function(){ return {}; });
+    if(res.ok && j.sent) toast('\u2705 Notification d\u2019essai envoy\u00e9e');
+    else toast('\u26a0\ufe0f '+(j.reason || j.error || ('Erreur '+res.status)));
+  }catch(e){ toast('\u274c Service de rappels injoignable'); }
+}
+
+async function renderRappelsCard(){
+  var st = document.getElementById('rp-status'), act = document.getElementById('rp-actions');
+  if(!st || !act) return;
+  var prefs = csRappelPrefs();
+  ['pesee','repas','bilan','email'].forEach(function(k){ var sw=document.getElementById('rp-sw-'+k); if(sw) sw.classList.toggle('on', prefs[k]!==false); });
+  if(!csPushSupported()){
+    st.innerHTML = (csIsIOS() && !csIsStandalone())
+      ? 'Sur iPhone, les notifications fonctionnent une fois Cap Sant\u00e9 ajout\u00e9 \u00e0 l\u2019\u00e9cran d\u2019accueil : touchez <b>Partager</b> \u2192 <b>Sur l\u2019\u00e9cran d\u2019accueil</b>, puis ouvrez l\u2019app depuis l\u2019ic\u00f4ne. En attendant, les rappels de pes\u00e9e et de bilan arrivent par e-mail.'
+      : 'Ce navigateur ne g\u00e8re pas les notifications. Les rappels de pes\u00e9e et de bilan arrivent par e-mail.';
+    act.innerHTML = ''; return;
+  }
+  var sub = await csCurrentSub();
+  if(Notification.permission === 'denied'){
+    st.textContent = 'Les notifications sont bloqu\u00e9es pour Cap Sant\u00e9. Autorisez-les dans les r\u00e9glages de votre t\u00e9l\u00e9phone ou du navigateur.';
+    act.innerHTML = '';
+  } else if(sub && Notification.permission === 'granted'){
+    st.textContent = '\u2705 Notifications activ\u00e9es sur cet appareil.';
+    act.innerHTML = '<button class="capp-btn" onclick="csTestPush()">Envoyer un essai</button><button class="capp-btn" onclick="csDisablePush()">D\u00e9sactiver sur cet appareil</button>';
+  } else {
+    st.textContent = 'Recevez un petit rappel sur votre t\u00e9l\u00e9phone pour la pes\u00e9e, vos repas et votre bilan. Jamais plus d\u2019une notification \u00e0 la fois.';
+    act.innerHTML = '<button class="capp-btn primary" onclick="csEnablePush()">Activer les notifications</button>';
+  }
+}
+
+async function toggleRappel(k){
+  var prefs = csRappelPrefs();
+  prefs[k] = !(prefs[k] !== false);
+  var r = await saveProf({rappels: prefs});
+  if(!r.ok){ toast(csIsMissingSchema({message:r.error}) ? '\u26a0\ufe0f Rappels bient\u00f4t disponibles (mise \u00e0 jour de la base en cours)' : '\u274c '+r.error); return; }
+  renderRappelsCard();
+}
+
+// Carte d'invitation sur l'accueil (une seule fois, masquable).
+async function renderPushHint(){
+  var el = document.getElementById('push-hint'); if(!el) return;
+  var dismissed = false; try{ dismissed = localStorage.getItem('cs_push_dismissed')==='1'; }catch(e){}
+  if(dismissed || !csPushSupported() || Notification.permission !== 'default' || (csIsIOS() && !csIsStandalone())){ el.style.display='none'; return; }
+  el.innerHTML = '<div class="na-ico">\ud83d\udd14</div><div class="na-body"><div class="na-ttl">Recevoir des rappels ?</div><div class="na-txt">Un petit rappel pour la pes\u00e9e, vos repas et votre bilan. R\u00e9glable \u00e0 tout moment dans votre profil.</div></div>'
+    + '<button class="na-btn" onclick="csEnablePush()">Activer</button><button class="fav-del" aria-label="Masquer" onclick="csDismissPush()">\u2715</button>';
+  el.style.display = 'flex';
+}
+function csDismissPush(){ try{ localStorage.setItem('cs_push_dismissed','1'); }catch(e){} renderPushHint(); }
 
 // ── Feuilles (bottom sheets) ───────────────────────────────────────────
 function csSheet(html, locked){
@@ -7260,6 +7377,7 @@ function closeSubstitute(){
 }
 
 function renderProfile(){
+  if(typeof renderRappelsCard==='function') renderRappelsCard();
   var p=PROF||{};var tgt=calcTargets();
   var bmi=p.poids&&p.taille?p.poids/((p.taille/100)*(p.taille/100)):null;
   document.getElementById('p-name').textContent=(p.prenom||'')+(p.nom?' '+p.nom:'');

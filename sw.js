@@ -3,7 +3,7 @@
 // la version en ligne quand elle est disponible (les déploiements fréquents
 // restent visibles immédiatement) ; le cache ne sert qu'en cas de coupure.
 // Jamais de cache pour Supabase ni pour les autres domaines.
-var CACHE = 'capsante-v1';
+var CACHE = 'capsante-v2';
 
 self.addEventListener('install', function(){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
@@ -30,4 +30,30 @@ self.addEventListener('fetch', function(e){
       });
     })
   );
+});
+
+// ── Rappels (Web Push) ────────────────────────────────────────────────
+self.addEventListener('push', function(e){
+  var d = {};
+  try{ d = e.data ? e.data.json() : {}; }catch(err){ d = { body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(d.title || 'Cap Sant\u00e9', {
+    body: d.body || '',
+    icon: '/icon-192.png',
+    badge: '/icon-192.png',
+    tag: d.tag || 'capsante',
+    renotify: false,
+    data: { url: d.url || '/dashboard.html' }
+  }));
+});
+
+self.addEventListener('notificationclick', function(e){
+  e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || '/dashboard.html';
+  e.waitUntil(self.clients.matchAll({ type:'window', includeUncontrolled:true }).then(function(list){
+    for(var i=0;i<list.length;i++){
+      var c = list[i];
+      if(c.url.indexOf(self.location.origin) === 0 && 'focus' in c){ if('navigate' in c) c.navigate(url); return c.focus(); }
+    }
+    return self.clients.openWindow(url);
+  }));
 });
