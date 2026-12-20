@@ -4510,6 +4510,7 @@ async function renderCapHome(entries, T, tgt){
     renderNextAction(entries, T, tgt, W);
     renderHomeMoreSummary();
     renderInstallHint();
+    checkWeighInRequired(W);
   }catch(e){ console.error('[Cap Santé] renderCapHome', e); }
 }
 
@@ -4625,6 +4626,31 @@ function renderHomeMoreSummary(){
   sub.textContent = scoreTxt + 'qualit\u00e9, r\u00e9partition, assiette, indicateurs';
 }
 
+// ── Pesée obligatoire après 30 jours sans poids ────────────────────────
+// Un poids trop ancien fausse la cible calorique (Mifflin, protéines en
+// g/kg) et la tendance. Après 30 jours sans pesée ni bilan avec poids, on
+// demande un poids récent à l'ouverture. Report possible de 2 jours (pas
+// de balance sous la main), pour ne jamais bloquer quelqu'un.
+var CS_WEIGH_CHECKED = false;
+function checkWeighInRequired(W){
+  if(CS_WEIGH_CHECKED) return;
+  CS_WEIGH_CHECKED = true;
+  var p = PROF||{};
+  if(typeof needsSetup==='function' && needsSetup()) return;
+  try{ var until = parseInt(localStorage.getItem('cs_weigh_snooze_until')||'0',10); if(until && Date.now() < until) return; }catch(e){}
+  var lastDate = W.serie.length ? W.serie[W.serie.length-1].date : null;
+  var ref = lastDate ? Date.parse(lastDate+'T12:00:00') : (p.created_at ? Date.parse(p.created_at) : null);
+  if(!ref) return;
+  var jours = Math.floor((Date.now()-ref)/86400000);
+  if(jours < 30) return;
+  setTimeout(function(){ openWeighIn(true, lastDate ? jours : null); }, 600);
+}
+function snoozeWeighIn(){
+  try{ localStorage.setItem('cs_weigh_snooze_until', String(Date.now()+2*86400000)); }catch(e){}
+  csCloseSheet();
+  toast('D\u2019accord, on vous le redemandera dans 2 jours');
+}
+
 // ── Invitation à installer l'app (PWA) ─────────────────────────────────
 var CS_INSTALL_EVT = null;
 window.addEventListener('beforeinstallprompt', function(e){ e.preventDefault(); CS_INSTALL_EVT = e; renderInstallHint(); });
@@ -4646,26 +4672,34 @@ async function csInstall(){ if(!CS_INSTALL_EVT) return; CS_INSTALL_EVT.prompt();
 function csDismissInstall(){ try{ localStorage.setItem('cs_install_dismissed','1'); }catch(e){} renderInstallHint(); }
 
 // ── Feuilles (bottom sheets) ───────────────────────────────────────────
-function csSheet(html){
+function csSheet(html, locked){
   var bg = document.getElementById('cs-sheet-bg');
   if(!bg){
     bg = document.createElement('div');
     bg.id = 'cs-sheet-bg'; bg.className = 'cs-sheet-bg';
-    bg.addEventListener('click', function(e){ if(e.target===bg) csCloseSheet(); });
+    bg.addEventListener('click', function(e){ if(e.target===bg && bg.dataset.locked!=='1') csCloseSheet(); });
     document.body.appendChild(bg);
   }
-  bg.innerHTML = '<div class="cs-sheet" role="dialog" aria-modal="true">'+html+'<button class="cs-close" onclick="csCloseSheet()">Fermer</button></div>';
+  bg.dataset.locked = locked ? '1' : '0';
+  bg.innerHTML = '<div class="cs-sheet" role="dialog" aria-modal="true">'+html+(locked ? '' : '<button class="cs-close" onclick="csCloseSheet()">Fermer</button>')+'</div>';
   bg.classList.add('on');
 }
 function csCloseSheet(){ var bg=document.getElementById('cs-sheet-bg'); if(bg) bg.classList.remove('on'); }
 
-function openWeighIn(){
+function openWeighIn(required, joursSansPoids){
   var p = PROF||{};
-  csSheet('<h3>\u2696\ufe0f Ma pes\u00e9e</h3>'
-    + '<div class="cs-lead">Le matin, \u00e0 jeun, apr\u00e8s \u00eatre pass\u00e9(e) aux toilettes. Le poids varie d\'1 \u00e0 2 kg d\'un jour \u00e0 l\'autre (eau, sel, digestion) : Cap Sant\u00e9 lisse ces variations et vous montre la <b>tendance</b>. Une pes\u00e9e par semaine suffit ; plus souvent, c\'est encore plus pr\u00e9cis, mais ce n\'est jamais obligatoire.</div>'
+  var intro = required
+    ? '<div class="cs-lead" style="background:var(--gold-l);border-radius:10px;padding:10px 12px;color:var(--text)">'
+      + (joursSansPoids ? 'Votre dernier poids date de <b>'+joursSansPoids+' jours</b>. ' : 'Nous n\'avons pas encore de poids r\u00e9cent pour vous. ')
+      + 'Pour que vos objectifs restent justes, un poids r\u00e9cent est n\u00e9cessaire.</div>'
+    : '';
+  csSheet('<h3>\u2696\ufe0f '+(required ? 'Un poids r\u00e9cent, s\'il vous pla\u00eet' : 'Ma pes\u00e9e')+'</h3>' + intro
+    + '<div class="cs-lead"><b>Comment bien se peser :</b> le matin, \u00e0 jeun, apr\u00e8s \u00eatre pass\u00e9(e) aux toilettes, en sous-v\u00eatements, toujours sur la m\u00eame balance pos\u00e9e sur un sol dur.</div>'
+    + '<div class="cs-lead">Le poids varie d\'1 \u00e0 2 kg d\'un jour \u00e0 l\'autre (eau, sel, digestion) : Cap Sant\u00e9 lisse ces variations et vous montre la <b>tendance</b>. Une pes\u00e9e par semaine est id\u00e9ale ; plus souvent, c\'est encore plus pr\u00e9cis.</div>'
     + '<div class="cs-row"><input class="cs-inp" id="cs-w-inp" type="text" inputmode="decimal" placeholder="Ex : 72,4" aria-label="Poids en kg"><span style="font-weight:600;color:var(--text2)">kg</span></div>'
     + '<label class="cs-check"><input type="checkbox" id="cs-w-hide" '+(p.masquer_poids?'checked':'')+'> Ne pas m\'afficher les chiffres, seulement la tendance</label>'
-    + '<button class="capp-btn primary" style="width:100%;margin-top:14px;padding:12px" onclick="saveWeighIn()">Enregistrer</button>');
+    + '<button class="capp-btn primary" style="width:100%;margin-top:14px;padding:12px" onclick="saveWeighIn()">Enregistrer</button>'
+    + (required ? '<button class="cs-close" onclick="snoozeWeighIn()">Je ne peux pas me peser maintenant (rappel dans 2 jours)</button>' : ''), required);
   setTimeout(function(){ var i=document.getElementById('cs-w-inp'); if(i) i.focus(); }, 80);
 }
 
@@ -4684,6 +4718,7 @@ async function saveWeighIn(){
     var sh = await saveProf({masquer_poids: hide});
     if(!sh.ok && !csIsMissingSchema({message:sh.error})) console.warn(sh.error);
   }
+  try{ localStorage.removeItem('cs_weigh_snooze_until'); }catch(e){}
   csCloseSheet();
   toast(r.error ? '\u2705 Poids mis \u00e0 jour' : '\u2705 Pes\u00e9e enregistr\u00e9e');
   CS_W = null;
