@@ -12,7 +12,7 @@
 //
 // Appels :
 //  - par le patient juste après son bilan : {"bilan_id": "..."} + son jeton ;
-//  - par pg_cron (x-cron-secret) pour rattraper les bilans des 3 derniers
+//  - par pg_cron (x-cron-secret) pour rattraper les bilans des 7 derniers
 //    jours restés sans réponse : {} ;
 //  - "Verify JWT" doit être DÉSACTIVÉ (la fonction vérifie elle-même).
 //
@@ -278,9 +278,10 @@ Deno.serve(async (req) => {
     return json(await processBilan(String(body.bilan_id)));
   }
 
-  // Passage de rattrapage (pg_cron) : bilans des 3 derniers jours sans réponse.
+  // Passage de rattrapage (pg_cron) : bilans des 7 derniers jours sans réponse
+  // (dont ceux dont le patient vient d'accepter l'assistant dans son profil).
   if (!CRON_SECRET || req.headers.get("x-cron-secret") !== CRON_SECRET) return json({ error: "interdit" }, 403);
-  const since = shiftDate(new Date().toISOString().slice(0, 10), -3);
+  const since = shiftDate(new Date().toISOString().slice(0, 10), -7);
   // Bilans restés "en_cours" plus de 30 min (plantage) : on les relance.
   await sb.from("bilans").update({ ia_statut: null }).eq("ia_statut", "en_cours").lt("created_at", new Date(Date.now() - 30 * 60000).toISOString());
   const { data: todo } = await sb.from("bilans").select("id").is("ia_statut", null).gte("date", since).limit(20);

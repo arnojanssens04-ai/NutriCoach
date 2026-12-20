@@ -4804,6 +4804,13 @@ async function toggleIaBilan(){
   var r = await saveProf({consent_ia_bilan: v});
   if(!r.ok){ toast(csIsMissingSchema({message:r.error}) ? '\u26a0\ufe0f Bient\u00f4t disponible (mise \u00e0 jour de la base en cours)' : '\u274c '+r.error); return; }
   var sw = document.getElementById('ia-bilan-switch'); if(sw) sw.classList.toggle('on', v);
+  // Accord donné après coup : les bilans récents restés sans réponse IA
+  // (statut "sans_consentement") sont remis en file ; le passage automatique
+  // (toutes les 15 min) leur répondra.
+  if(v){
+    var d7 = new Date(); d7.setDate(d7.getDate()-7);
+    try{ await sb.from('bilans').update({ia_statut:null}).eq('user_id',USER.id).eq('ia_statut','sans_consentement').gte('date', d7.toISOString().slice(0,10)); }catch(e){}
+  }
   toast(v ? '\ud83e\udd16 L\u2019assistant r\u00e9pondra \u00e0 vos prochains bilans' : 'Vos bilans seront lus uniquement par un humain');
 }
 
