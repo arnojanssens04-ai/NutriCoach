@@ -24,6 +24,8 @@ const RESEND_KEY = Deno.env.get("Resend_API_KEY") ?? Deno.env.get("RESEND_API_KE
 const RESEND_FROM = Deno.env.get("RESEND_FROM") ?? "";
 const APP_URL = (Deno.env.get("APP_URL") ?? "https://nutricoach.arnojanssens04.workers.dev").replace(/\/$/, "");
 const TZ = "Europe/Brussels";
+// Heure (belge) du rappel de pesée. Modifiable sans toucher au code via le secret PESEE_HOUR.
+const PESEE_HOUR = parseInt(Deno.env.get("PESEE_HOUR") ?? "6", 10);
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -121,7 +123,7 @@ Deno.serve(async (req) => {
   if (!CRON_SECRET || req.headers.get("x-cron-secret") !== CRON_SECRET) return json({ error: "interdit" }, 403);
 
   const H = now.hour, today = now.date;
-  const relevant = [8, 9, 10, 14, 21];
+  const relevant = [PESEE_HOUR, 10, 14, 21];
   if (!relevant.includes(H) && body?.force_hour === undefined) return json({ skipped: true, hour: H });
   const hour = typeof body?.force_hour === "number" ? body.force_hour : H;
 
@@ -150,7 +152,7 @@ Deno.serve(async (req) => {
 
   // E-mails (secours) : seulement si nécessaire, on récupère les adresses.
   let emails: Record<string, string> = {};
-  const needEmails = RESEND_KEY && RESEND_FROM && (hour === 9 || hour === 10);
+  const needEmails = RESEND_KEY && RESEND_FROM && (hour === PESEE_HOUR || hour === 10);
   if (needEmails) {
     for (let page = 1; page <= 10; page++) {
       const { data } = await sb.auth.admin.listUsers({ page, perPage: 1000 });
@@ -171,7 +173,7 @@ Deno.serve(async (req) => {
     const lastPeseeRappel = lastSent[p.id + "|pesee"];
     const peseeDue = prefs.pesee && ageW >= 7 && (!lastPeseeRappel || daysBetween(lastPeseeRappel, today) >= 6);
 
-    if ((hour === 8 && hasPush) || (hour === 9 && !hasPush)) {
+    if (hour === PESEE_HOUR) {
       if (peseeDue) {
         msg = ageW >= 30
           ? { kind: "pesee", title: "Un poids récent, s'il vous plaît ⚖️", body: `Votre dernier poids date de ${ageW} jours. Pesez-vous ce matin, à jeun, après les toilettes : c'est ce qui garde vos objectifs justes.`, url: APP_URL + "/dashboard.html", email: true }
