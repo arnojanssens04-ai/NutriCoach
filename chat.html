@@ -272,7 +272,9 @@ async function loadMessages(){
     ) : '';
 
     var senderLabelHtml = isAdmin
-      ? (isAuto
+      ? (m.is_ai
+          ? '<div class="bubble-sender bubble-sender-auto">\ud83e\udd16 Assistant IA Cap Sant\u00e9</div>'
+          : isAuto
           ? '<div class="bubble-sender bubble-sender-auto">Message automatique</div>'
           : '<div class="bubble-sender">Support Cap Sant\u00e9</div>')
       : '';

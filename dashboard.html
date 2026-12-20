@@ -1250,6 +1250,13 @@ body {
   <div class="prof-card">
     <div class="prof-card-hdr"><span>&#9881;&#65039; R&#233;glages</span></div>
     <div class="prof-card-body">
+      <div class="settings-row" id="ia-bilan-card">
+        <div class="settings-row-txt">
+          <div class="settings-row-lbl">R&#233;ponses de l'assistant IA &#224; mes bilans</div>
+          <div class="settings-row-sub">Un retour personnalis&#233; dans le chat apr&#232;s chaque bilan. Analys&#233; par une IA (Google Gemini), sans votre nom ni votre e-mail.</div>
+        </div>
+        <div class="switch" id="ia-bilan-switch" onclick="toggleIaBilan()" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div>
+      </div>
       <div class="settings-row" id="focus-mode-card">
         <div class="settings-row-txt">
           <div class="settings-row-lbl">Mode focus</div>
@@ -4792,6 +4799,14 @@ async function renderPushHint(){
 }
 function csDismissPush(){ try{ localStorage.setItem('cs_push_dismissed','1'); }catch(e){} renderPushHint(); }
 
+async function toggleIaBilan(){
+  var v = !(PROF && PROF.consent_ia_bilan === true);
+  var r = await saveProf({consent_ia_bilan: v});
+  if(!r.ok){ toast(csIsMissingSchema({message:r.error}) ? '\u26a0\ufe0f Bient\u00f4t disponible (mise \u00e0 jour de la base en cours)' : '\u274c '+r.error); return; }
+  var sw = document.getElementById('ia-bilan-switch'); if(sw) sw.classList.toggle('on', v);
+  toast(v ? '\ud83e\udd16 L\u2019assistant r\u00e9pondra \u00e0 vos prochains bilans' : 'Vos bilans seront lus uniquement par un humain');
+}
+
 // ── Feuilles (bottom sheets) ───────────────────────────────────────────
 function csSheet(html, locked){
   var bg = document.getElementById('cs-sheet-bg');
@@ -7382,6 +7397,7 @@ function closeSubstitute(){
 
 function renderProfile(){
   if(typeof renderRappelsCard==='function') renderRappelsCard();
+  var iaSwP = document.getElementById('ia-bilan-switch'); if(iaSwP) iaSwP.classList.toggle('on', !!(PROF && PROF.consent_ia_bilan === true));
   var p=PROF||{};var tgt=calcTargets();
   var bmi=p.poids&&p.taille?p.poids/((p.taille/100)*(p.taille/100)):null;
   document.getElementById('p-name').textContent=(p.prenom||'')+(p.nom?' '+p.nom:'');

@@ -445,6 +445,23 @@ async function loadWeeklySummary(bilan, user){
     +ultraHtml;
 }
 
+// Statut de la réponse automatique de l'assistant IA (Edge Function
+// assistant-bilan). Seuls les bilans "À traiter" demandent une action.
+function iaStatusHtml(b){
+  var st = b.ia_statut;
+  if(!st) return '';
+  var map = {
+    envoye: ['#e8f0e3','#2d4f1c','\ud83e\udd16 R\u00e9ponse de l\'assistant IA envoy\u00e9e'],
+    escalade: ['#fbeae5','#a3402a','\u26a0\ufe0f \u00c0 traiter par vous \u2014 '+esc(b.ia_motif||'')],
+    erreur: ['#fbeae5','#a3402a','\u26a0\ufe0f L\'assistant n\'a pas pu r\u00e9pondre \u2014 \u00e0 traiter par vous'],
+    sans_consentement: ['#f1efe9','#6b6a63','Assistant IA non autoris\u00e9 par le patient \u2014 r\u00e9ponse humaine'],
+    en_cours: ['#f1efe9','#6b6a63','\u23f3 Assistant IA en cours\u2026']
+  };
+  var m = map[st]; if(!m) return '';
+  return '<div style="margin:8px 0 4px;padding:8px 12px;border-radius:10px;font-size:.78rem;font-weight:600;background:'+m[0]+';color:'+m[1]+'">'+m[2]
+    +(b.ia_statut==='envoye' && b.user_id ? ' \u00b7 <a href="chat-admin.html?v=3&u='+b.user_id+'" target="_blank" style="color:inherit">voir dans le chat</a>' : '')+'</div>';
+}
+
 function renderBilans(filterId){
   var list = filterId==='all' ? ALL_BILANS : ALL_BILANS.filter(function(b){ return b.user_id===filterId; });
   var el = document.getElementById('content');
@@ -555,6 +572,7 @@ function renderBilans(filterId){
         +'<div class="bc-weight">'+(b.poids||'\u2014')+' kg'+(mensu.length?'<span class="bc-mensu">'+mensu.join(' \u00b7 ')+'</span>':'')+'</div>'
         +(u?'<a class="bc-contact" href="chat-admin.html?v=3&u='+b.user_id+'" target="_blank">\ud83d\udcac Contacter</a>':'')
       +'</div></div>'
+      +iaStatusHtml(b)
       +kcalHtml
       +'<div class="ws-block" id="ws-'+b.id+'"><span class="ws-loading">Chargement du r\u00e9sum\u00e9 de la semaine\u2026</span></div>'
       +groupsHtml

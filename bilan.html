@@ -279,6 +279,18 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
       </div>
     </div>
 
+    <div class="card" id="ia-consent-card">
+      <div class="card-body">
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:12px">
+          <div>
+            <div style="font-weight:600;font-size:.88rem;margin-bottom:4px">&#129302; Recevoir une r&#233;ponse de l'assistant IA</div>
+            <div style="font-size:.76rem;color:var(--text2);line-height:1.5">Quelques minutes apr&#232;s votre bilan, l'assistant IA de Cap Sant&#233; vous r&#233;pond dans le chat avec un retour et un conseil pour la semaine. Vos r&#233;ponses sont analys&#233;es par un service d'intelligence artificielle (Google Gemini), <b>sans votre nom ni votre e-mail</b>. L'assistant n'est pas un di&#233;t&#233;ticien : les situations d&#233;licates sont toujours transmises &#224; un humain. Modifiable &#224; tout moment dans votre profil.</div>
+          </div>
+          <div class="switch" id="ia-consent-switch" onclick="this.classList.toggle('on')" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div>
+        </div>
+      </div>
+    </div>
+
     <button type="submit" class="btn btn-gold" id="submit-btn">Valider mon bilan</button>
   </form>
 </div>
@@ -376,6 +388,7 @@ sb.auth.getSession().then(function(r){
 async function loadProfileAndHistory(){
   var pr = await sb.from('profiles').select('*').eq('id',USER.id).single();
   PROF = pr.data || {};
+  var iaSw0 = document.getElementById('ia-consent-switch'); if(iaSw0 && PROF.consent_ia_bilan === true) iaSw0.classList.add('on');
 
   var joursFR=['dimanche','lundi','mardi','mercredi','jeudi','vendredi','samedi'];
   var todayName = joursFR[new Date().getDay()];
@@ -516,6 +529,13 @@ document.getElementById('bilan-form').addEventListener('submit', async function(
     souhaite_en_parler: document.getElementById('parler-switch').classList.contains('on')
   };
 
+  // Consentement à l'assistant IA (enregistré dans le profil, réutilisé ensuite).
+  var iaSw = document.getElementById('ia-consent-switch');
+  var iaConsent = !!(iaSw && iaSw.classList.contains('on'));
+  if(PROF && PROF.consent_ia_bilan !== iaConsent){
+    var rc = await sb.from('profiles').update({consent_ia_bilan: iaConsent}).eq('id',USER.id);
+    if(!rc.error) PROF.consent_ia_bilan = iaConsent;
+  }
   var r = await sb.from('bilans').insert(data).select().single();
   if(r.error){ toast('\u274c '+r.error.message); btn.disabled=false; btn.textContent='Valider mon bilan'; return; }
 
@@ -523,10 +543,23 @@ document.getElementById('bilan-form').addEventListener('submit', async function(
   await sb.from('profiles').update({poids:poids}).eq('id',USER.id);
 
   await checkAndAdjustKcal(poids, r.data.id);
-  showThankYouScreen();
+  // L'assistant IA répond dans le chat (sans bloquer l'écran ; un passage
+  // automatique de rattrapage existe côté serveur si cet appel échoue).
+  if(iaConsent) askAssistant(r.data.id);
+  showThankYouScreen(iaConsent);
 });
 
-function showThankYouScreen(){
+function askAssistant(bilanId){
+  sb.auth.getSession().then(function(ss){
+    var tok = ss && ss.data && ss.data.session && ss.data.session.access_token;
+    if(!tok) return;
+    fetch(SURL+'/functions/v1/assistant-bilan', { method:'POST', keepalive:true,
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+tok, 'apikey':SKEY },
+      body: JSON.stringify({ bilan_id: bilanId }) }).catch(function(e){ console.warn('[Cap Sant\u00e9] assistant', e); });
+  });
+}
+
+function showThankYouScreen(iaConsent){
   document.getElementById('hero-sub').textContent = '';
   document.getElementById('bilan-form').style.display = 'none';
   document.getElementById('history-card').style.display = 'none';
@@ -535,6 +568,7 @@ function showThankYouScreen(){
   el.innerHTML = '<div class="card-body" style="text-align:center;padding:32px 18px">'
     +'<div style="font-size:2.2rem;margin-bottom:10px">\ud83d\ude4f</div>'
     +'<div style="font-family:\'Lora\',serif;font-size:1.3rem;margin-bottom:8px">Merci d\'avoir rempli votre bilan</div>'
+    +(iaConsent ? '<p style="font-size:.84rem;color:var(--text2);line-height:1.6;margin-bottom:10px">\ud83e\udd16 L\'assistant IA vous r\u00e9pond dans le <a href="chat.html" style="color:var(--gold)">chat</a> d\'ici quelques minutes.</p>' : '')
     +'<p style="font-size:.84rem;color:var(--text2);line-height:1.6;margin-bottom:18px">\u00c0 bient\u00f4t '+nextBilanDate(PROF.jour_bilan)+' pour le prochain.</p>'
     +'<a href="dashboard.html" class="btn btn-gold" style="display:block;text-decoration:none;box-sizing:border-box">\u2190 Retour au tableau de bord</a>'
     +'</div>';
