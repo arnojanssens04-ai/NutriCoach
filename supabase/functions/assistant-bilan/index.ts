@@ -181,10 +181,22 @@ function cleanReply(txt: string, prenom: string) {
 }
 
 async function postMessage(userId: string, content: string, ai: boolean) {
-  const r = await sb.from("messages").insert({
+  const row: any = {
     user_id: userId, sender_id: BOT_SENDER, is_admin_sender: true, is_auto: true, is_ai: ai,
-    content, read_by_user: false, read_by_admin: !ai ? false : true,
-  }).select("id").single();
+    content, read_by_user: false, read_by_admin: ai,
+  };
+  let r = await sb.from("messages").insert(row).select("id").single();
+  // Si sender_id doit pointer vers un vrai compte (clé étrangère), on poste
+  // au nom du premier administrateur.
+  if (r.error && /foreign key|violates|sender_id/i.test(r.error.message)) {
+    const { data: admin } = await sb.from("profiles").select("id").eq("role", "admin").limit(1).maybeSingle();
+    if (admin?.id) { row.sender_id = admin.id; r = await sb.from("messages").insert(row).select("id").single(); }
+  }
+  // Colonnes optionnelles absentes (migration pas encore passée) : on retente sans.
+  if (r.error && /is_ai|is_auto|read_by_user|schema cache/i.test(r.error.message)) {
+    delete row.is_ai; delete row.read_by_user;
+    r = await sb.from("messages").insert(row).select("id").single();
+  }
   if (r.error) throw new Error("message: " + r.error.message);
   return String(r.data.id);
 }
