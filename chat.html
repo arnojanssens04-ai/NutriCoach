@@ -239,7 +239,7 @@ async function loadMessages(){
   thread.innerHTML = msgs.map(function(m){
     var isAdmin = m.is_admin_sender;
     var readTick = !isAdmin ? '<span class="read-tick '+(m.read_by_admin?'read':'sent')+'">'+(m.read_by_admin?'\u2713\u2713':'\u2713')+'</span>' : '';
-    var isMine = m.sender_id===USER.id;
+    var isMine = m.sender_id===USER.id && !m.is_ai && !m.is_auto;
     var isDeleted = !!m.deleted_at;
     var withinEditWindow = isMine && !isDeleted && (Date.now()-parseUTC(m.created_at).getTime()) < 5*60*1000;
     var editedTag = m.edited_at ? '<span class="msg-edited-tag"> \u00b7 modifi\u00e9</span>' : '';
