@@ -1828,6 +1828,9 @@ sb.auth.getSession().then(function(r){
       return;
     }
     initGreeting();
+    // Compte tout neuf (aucune mesure enregistrée) : bilan d'accueil complet.
+    // Un profil déjà rempli garde l'ancien formulaire, uniquement pour modifier.
+    if(needsSetup() && (!PROF || (!PROF.age && !PROF.poids && !PROF.taille))){ window.location.replace('bienvenue.html#bilan'); return; }
     if(needsSetup())openSetup();
     else if(needsFoodPrefs()){ window.location.href='gouts.html'; }
     else { refreshDash(); checkChangelog(); onbInit(); }

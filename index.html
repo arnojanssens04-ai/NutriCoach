@@ -697,7 +697,7 @@ footer a { color: var(--ink3); text-decoration: underline; }
     <div class="tabs" id="auth-tabs">
       <span class="tab-pill"></span>
       <button class="tab on" onclick="sw('login')">Connexion</button>
-      <button class="tab"    onclick="sw('signup')">Inscription</button>
+      <button class="tab"    onclick="window.location.href='bienvenue.html'">Inscription</button>
     </div>
 
     <!-- LOGIN -->
@@ -869,6 +869,8 @@ var sb = supabase.createClient(SURL, SKEY);
 
 function goAuth(tab) {
   closeMobileNav();
+  // Les nouveaux inscrits passent par les écrans de bienvenue et le bilan d'accueil.
+  if (tab === 'signup') { window.location.href = 'bienvenue.html'; return; }
   sw(tab);
   document.getElementById('auth').scrollIntoView({ behavior: 'smooth' });
 }
@@ -1077,6 +1079,12 @@ async function setNewPassword(){
 sb.auth.getSession().then(function(r) {
   if (r.data && r.data.session && !inRecoveryMode) window.location.href = 'dashboard.html';
 });
+
+// Lien « Se connecter » depuis les écrans de bienvenue : ouvre directement la connexion.
+if (window.location.hash === '#connexion') {
+  sw('login');
+  setTimeout(function(){ var a = document.getElementById('auth'); if (a) a.scrollIntoView(); var i = document.getElementById('le-email'); if (i) i.focus({preventScroll:true}); }, 60);
+}
 </script>
 
 <script>
