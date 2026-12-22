@@ -4,7 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bienvenue sur Cap Santé</title>
-<meta name="description" content="Créez votre compte Cap Santé et faites votre bilan d'accueil en 3 minutes.">
+<meta name="description" content="Cap Santé : un suivi nutritionnel bienveillant et gratuit, inspiré des méthodes des diététiciens.">
+<meta property="og:title" content="Cap Santé — Votre cap vers une meilleure santé">
+<meta property="og:description" content="Un suivi nutritionnel bienveillant et gratuit, inspiré des méthodes des diététiciens.">
+<meta property="og:type" content="website">
 <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#0e1510">
 <link rel="icon" type="image/png" href="/icon-192.png">
@@ -16,6 +19,7 @@
 *{box-sizing:border-box}
 html,body{margin:0;background:#0e1510;color:#f3efe6;font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 h1{text-wrap:balance}
+h1:focus{outline:none}
 a{color:#f3efe6}
 button{font-family:inherit}
 :focus-visible{outline:2px solid #e8935a;outline-offset:2px}
@@ -205,8 +209,7 @@ body.desk .panel-hide-desk{display:none}
     <div class="dots ui-in" role="img" aria-label="Présentation, écran 1 sur 3" style="--i:4;position:relative;padding-top:28px"><span class="on"></span><span></span><span></span></div>
     <div class="foot ui-in" style="--i:5;position:relative">
       <button class="btn" onclick="go('intro2')">Commencer</button>
-      <p class="alt">Déjà un compte ? <a href="index.html#connexion">Se connecter</a></p>
-      <p class="alt" style="margin-top:-10px;font-size:13px"><a href="index.html?presentation" style="font-weight:500;color:#c9c4b8">Découvrir Cap Santé en détail</a></p>
+      <p class="alt">Déjà un compte ? <a href="#connexion" onclick="event.preventDefault();go('connexion')">Se connecter</a></p>
     </div>
   </div>
 </section>
@@ -302,7 +305,7 @@ body.desk .panel-hide-desk{display:none}
         <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l6-6C34.5 5.5 29.6 3.5 24 3.5 12.7 3.5 3.5 12.7 3.5 24S12.7 44.5 24 44.5 44.5 35.3 44.5 24c0-1.2-.1-2.4-.3-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l6-6C34.5 5.5 29.6 3.5 24 3.5c-7.4 0-13.8 4.1-17.1 10.2z"/><path fill="#4CAF50" d="M24 44.5c5.5 0 10.4-1.9 14.2-5.1l-6.6-5.4c-2 1.4-4.6 2.3-7.6 2.3-5.2 0-9.6-3.3-11.3-7.9l-6.6 5.1C9.9 40.2 16.4 44.5 24 44.5z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.2 4.2-4.1 5.6l6.6 5.4C41.5 35.9 44.5 30.4 44.5 24c0-1.2-.1-2.4-.3-3.5z"/></svg>
         Continuer avec Google
       </button>
-      <p class="alt">Déjà un compte ? <a href="index.html#connexion">Se connecter</a></p>
+      <p class="alt">Déjà un compte ? <a href="#connexion" onclick="event.preventDefault();go('connexion')">Se connecter</a></p>
     </div>
   </form>
 </section>
@@ -342,6 +345,84 @@ body.desk .panel-hide-desk{display:none}
     <button class="btn" id="q-next" onclick="qNext()">Continuer</button>
     <span class="hint" id="q-hint"></span>
   </div>
+</section>
+
+<!-- CONNEXION -->
+<section class="scr" id="s-connexion" aria-label="Connexion">
+  <div class="top">
+    <button class="back" onclick="goBack()" aria-label="Retour"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f3efe6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+  </div>
+  <div style="padding:22px 24px 0;display:flex;flex-direction:column;gap:10px">
+    <img src="logo-capsante.png" alt="" style="width:48px;height:48px;border-radius:12px;background:#fff">
+    <h1 class="h1" style="margin-top:6px">Bon retour parmi nous</h1>
+    <p class="lead">Reprenez votre cap là où vous l'aviez laissé.</p>
+  </div>
+  <form onsubmit="event.preventDefault();login()" style="flex:1;display:flex;flex-direction:column;padding:22px 24px 0;gap:12px" novalidate>
+    <div class="msg err" id="m-login" role="alert"></div>
+    <label class="lbl">E-mail
+      <input class="inp" type="email" id="l-email" name="email" placeholder="vous@exemple.be" autocomplete="username" autocapitalize="none" spellcheck="false" required></label>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label for="l-pwd" class="lbl">Mot de passe</label>
+      <div style="position:relative">
+        <input class="inp" type="password" id="l-pwd" name="password" autocomplete="current-password" required style="padding-right:52px">
+        <button type="button" class="eye" data-for="l-pwd" aria-label="Afficher le mot de passe" style="position:absolute;right:3px;top:3px;width:44px;height:44px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c9c4b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+    </div>
+    <button type="button" onclick="openReset()" style="align-self:flex-end;display:inline-flex;align-items:center;min-height:44px;font:500 14px 'Inter',sans-serif;color:#e8935a;background:none;border:none;cursor:pointer;padding:0">Mot de passe oublié ?</button>
+    <div style="margin-top:auto;padding:8px 0 28px;display:flex;flex-direction:column;gap:8px">
+      <button type="submit" class="btn" id="b-login">Se connecter</button>
+      <button type="button" class="btn-google" onclick="loginGoogle()">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3c-1.6 4.7-6.1 8-11.3 8-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l6-6C34.5 5.5 29.6 3.5 24 3.5 12.7 3.5 3.5 12.7 3.5 24S12.7 44.5 24 44.5 44.5 35.3 44.5 24c0-1.2-.1-2.4-.3-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l6-6C34.5 5.5 29.6 3.5 24 3.5c-7.4 0-13.8 4.1-17.1 10.2z"/><path fill="#4CAF50" d="M24 44.5c5.5 0 10.4-1.9 14.2-5.1l-6.6-5.4c-2 1.4-4.6 2.3-7.6 2.3-5.2 0-9.6-3.3-11.3-7.9l-6.6 5.1C9.9 40.2 16.4 44.5 24 44.5z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.2 4.2-4.1 5.6l6.6 5.4C41.5 35.9 44.5 30.4 44.5 24c0-1.2-.1-2.4-.3-3.5z"/></svg>
+        Continuer avec Google
+      </button>
+      <p class="alt">Pas encore de compte ? <a href="#" onclick="event.preventDefault();go('intro2')">Créer un compte</a></p>
+    </div>
+  </form>
+</section>
+
+<!-- MOT DE PASSE OUBLIÉ -->
+<section class="scr" id="s-oubli" aria-label="Mot de passe oublié">
+  <div class="top">
+    <button class="back" onclick="goBack()" aria-label="Retour"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f3efe6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+  </div>
+  <div style="padding:24px 24px 0;display:flex;flex-direction:column;gap:10px">
+    <h1 class="h1">Mot de passe oublié</h1>
+    <p class="lead">Indiquez votre e-mail : nous vous envoyons un lien pour choisir un nouveau mot de passe.</p>
+  </div>
+  <form onsubmit="event.preventDefault();sendReset()" style="flex:1;display:flex;flex-direction:column;padding:24px 24px 0;gap:12px" novalidate>
+    <div class="msg" id="m-oubli" role="status"></div>
+    <label class="lbl" id="oubli-field">E-mail
+      <input class="inp" type="email" id="o-email" name="email" placeholder="vous@exemple.be" autocomplete="email" autocapitalize="none" spellcheck="false" required></label>
+    <div style="margin-top:auto;padding:8px 0 28px;display:flex;flex-direction:column;gap:8px">
+      <button type="submit" class="btn" id="b-oubli">Envoyer le lien</button>
+      <button type="button" class="btn" id="b-oubli-back" onclick="goBack()" style="display:none">Retour à la connexion</button>
+    </div>
+  </form>
+</section>
+
+<!-- NOUVEAU MOT DE PASSE (lien reçu par e-mail) -->
+<section class="scr" id="s-nouveau" aria-label="Nouveau mot de passe">
+  <div style="padding:calc(40px + env(safe-area-inset-top)) 24px 0;display:flex;flex-direction:column;gap:10px">
+    <img src="logo-capsante.png" alt="" style="width:48px;height:48px;border-radius:12px;background:#fff">
+    <h1 class="h1" style="margin-top:6px">Nouveau mot de passe</h1>
+    <p class="lead">Choisissez un nouveau mot de passe pour votre compte.</p>
+  </div>
+  <form onsubmit="event.preventDefault();setNewPassword()" style="flex:1;display:flex;flex-direction:column;padding:24px 24px 0;gap:12px" novalidate>
+    <div class="msg err" id="m-nouveau" role="alert"></div>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <label for="n-pwd" class="lbl">Nouveau mot de passe</label>
+      <div style="position:relative">
+        <input class="inp" type="password" id="n-pwd" autocomplete="new-password" aria-describedby="n-aide" required style="padding-right:52px">
+        <button type="button" class="eye" data-for="n-pwd" aria-label="Afficher le mot de passe" style="position:absolute;right:3px;top:3px;width:44px;height:44px;border:none;background:transparent;cursor:pointer;display:flex;align-items:center;justify-content:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#c9c4b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button>
+      </div>
+      <span id="n-aide" style="font-size:12px;color:#a9a497">8 caractères minimum.</span>
+    </div>
+    <label class="lbl">Confirmez le mot de passe
+      <input class="inp" type="password" id="n-pwd2" autocomplete="new-password" required></label>
+    <div style="margin-top:auto;padding:8px 0 28px">
+      <button type="submit" class="btn" id="b-nouveau">Enregistrer et continuer</button>
+    </div>
+  </form>
 </section>
 
 <!-- ATTENTE (session en cours de vérification) -->
@@ -526,6 +607,7 @@ var Mtn = (function(){
     // Pendant le bilan, le premier plan s'efface pour laisser voir le grimpeur sur tout le sentier.
     FRONT.forEach(function(l){ l.style.transition = 'opacity .8s ease'; l.style.opacity = target==null ? 1 : .18; });
     el('veil').style.opacity = 0;
+    el('b-skip').classList.add('gone');
     (function st(now){
       var p = Math.min(1,(now-t1)/D), q = from + (to-from)*easeOut(p);
       progF = q;
@@ -578,7 +660,9 @@ function moveQClimber(target){
 }
 
 // ── Navigation entre écrans ────────────────────────────────────────────
-function go(id){
+function go(id, isBack){
+  var cur = document.body.getAttribute('data-screen');
+  if(!isBack && cur && cur!==id && cur!=='wait') HIST.push(cur);
   document.querySelectorAll('.scr').forEach(function(s){ s.classList.remove('on'); });
   document.getElementById('s-'+id).classList.add('on');
   window.scrollTo(0,0);
@@ -591,6 +675,90 @@ function go(id){
 }
 function esc(s){ return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 function showMsg(id, txt, type){ var el=document.getElementById(id); el.textContent=txt; el.className='msg '+(type||'err')+(txt?' on':''); }
+
+// Retour : revient à l'écran précédent (ou à l'accueil).
+var HIST = [];
+function goBack(){
+  var cur = document.body.getAttribute('data-screen'), prev;
+  // Depuis la connexion, on saute les écrans de connexion déjà vus (mot de passe oublié…).
+  var skip = cur==='connexion' ? ['connexion','oubli','nouveau','wait'] : [cur,'wait'];
+  do { prev = HIST.pop(); } while(prev && skip.indexOf(prev)>=0);
+  go(prev || 'intro1', true);
+}
+
+// ── Connexion ─────────────────────────────────────────────────────────
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('.eye'); if(!b) return;
+  var i = document.getElementById(b.getAttribute('data-for')); var show = i.type==='password';
+  i.type = show ? 'text' : 'password';
+  b.setAttribute('aria-label', show ? 'Masquer le mot de passe' : 'Afficher le mot de passe');
+});
+async function login(){
+  showMsg('m-login','');
+  var e = document.getElementById('l-email').value.trim(), p = document.getElementById('l-pwd').value;
+  if(!e || !p){ showMsg('m-login','Indiquez votre e-mail et votre mot de passe.'); return; }
+  var btn = document.getElementById('b-login'); btn.disabled = true; btn.textContent = 'Connexion…';
+  var r = await sb.auth.signInWithPassword({ email:e, password:p });
+  btn.disabled = false; btn.textContent = 'Se connecter';
+  if(r.error){
+    var m = r.error.message||'';
+    if(/confirm/i.test(m)) showMsg('m-login','Votre adresse n’est pas encore confirmée : ouvrez l’e-mail de confirmation reçu à l’inscription.');
+    else if(/rate|limit|many/i.test(m)) showMsg('m-login','Trop de tentatives. Réessayez dans quelques minutes.');
+    else showMsg('m-login','E-mail ou mot de passe incorrect.');
+    return;
+  }
+  USER = r.data.user; await afterAuth();
+}
+async function loginGoogle(){
+  var r = await sb.auth.signInWithOAuth({ provider:'google', options:{ redirectTo: window.location.origin + '/bienvenue.html#bilan' } });
+  if(r.error) showMsg('m-login','La connexion Google est indisponible pour le moment.');
+}
+// Après connexion : profil complet → l'app ; sinon → bilan d'accueil.
+async function afterAuth(){
+  await initProfile();
+  if(PROF && PROF.age && PROF.poids && PROF.taille){ window.location.replace('dashboard.html'); return; }
+  var md = USER.user_metadata || {};
+  if(!S.prenom) S.prenom = (PROF && PROF.prenom) || md.prenom || md.given_name || ((md.full_name||md.name||'').split(' ')[0]) || '';
+  history.replaceState(null,'','bienvenue.html#bilan');
+  go('bilan');
+}
+function openReset(){
+  var e = document.getElementById('l-email').value.trim();
+  if(e) document.getElementById('o-email').value = e;
+  showMsg('m-oubli',''); document.getElementById('oubli-field').style.display='';
+  document.getElementById('b-oubli').style.display=''; document.getElementById('b-oubli-back').style.display='none';
+  go('oubli');
+}
+async function sendReset(){
+  var e = document.getElementById('o-email').value.trim();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)){ showMsg('m-oubli','Indiquez une adresse e-mail valide.','err'); return; }
+  var btn = document.getElementById('b-oubli'); btn.disabled = true; btn.textContent = 'Envoi…';
+  var r = await sb.auth.resetPasswordForEmail(e, { redirectTo: window.location.origin + '/bienvenue.html' });
+  btn.disabled = false; btn.textContent = 'Envoyer le lien';
+  if(r.error && /rate|limit|many/i.test(r.error.message||'')){ showMsg('m-oubli','Trop de demandes. Réessayez dans environ une heure.','err'); return; }
+  // Même message que l'adresse ait un compte ou non.
+  showMsg('m-oubli','Si un compte existe pour cette adresse, un e-mail vient d’être envoyé. Pensez à regarder dans vos indésirables.','ok');
+  document.getElementById('oubli-field').style.display='none';
+  btn.style.display='none'; document.getElementById('b-oubli-back').style.display='';
+}
+var RECOVERY = /type=recovery/.test(location.hash);
+var OAUTH_RETURN = /access_token|[?&]code=/.test(location.hash + location.search), AUTH_DONE = false;
+sb.auth.onAuthStateChange(function(ev, sess){
+  if(ev==='PASSWORD_RECOVERY'){ RECOVERY = true; go('nouveau'); return; }
+  // Retour d'une connexion Google : la session arrive après le chargement de la page.
+  if(ev==='SIGNED_IN' && sess && OAUTH_RETURN && !RECOVERY && !AUTH_DONE){ AUTH_DONE = true; USER = sess.user; afterAuth(); }
+});
+async function setNewPassword(){
+  showMsg('m-nouveau','');
+  var p = document.getElementById('n-pwd').value, p2 = document.getElementById('n-pwd2').value;
+  if(p.length<8){ showMsg('m-nouveau','Le mot de passe doit contenir au moins 8 caractères.'); return; }
+  if(p!==p2){ showMsg('m-nouveau','Les deux mots de passe ne sont pas identiques.'); return; }
+  var btn = document.getElementById('b-nouveau'); btn.disabled = true; btn.textContent = 'Enregistrement…';
+  var r = await sb.auth.updateUser({ password:p });
+  btn.disabled = false; btn.textContent = 'Enregistrer et continuer';
+  if(r.error){ showMsg('m-nouveau', /different|same/i.test(r.error.message||'') ? 'Choisissez un mot de passe différent de l’ancien.' : 'Le lien a peut-être expiré. Redemandez un e-mail depuis « Mot de passe oublié ».'); return; }
+  RECOVERY = false; USER = r.data.user; await afterAuth();
+}
 
 // ── Inscription ────────────────────────────────────────────────────────
 function toggleChk(el){
@@ -1064,8 +1232,10 @@ async function finish(){
   applyDevice();
   document.body.setAttribute('data-screen','intro1');
   loadDraft();
-  if(location.hash!=='#bilan') Mtn.play();
+  if(location.hash!=='#bilan' && location.hash!=='#connexion' && !RECOVERY) Mtn.play();
   var wantsBilan = location.hash==='#bilan';
+  if(RECOVERY){ go('nouveau'); return; }
+  if(location.hash==='#connexion'){ go('connexion'); }
   if(wantsBilan) go('wait');
   var r = await sb.auth.getSession();
   var sess = r.data && r.data.session;
@@ -1075,13 +1245,10 @@ async function finish(){
     r = await sb.auth.getSession(); sess = r.data && r.data.session;
   }
   if(!sess){ if(wantsBilan){ history.replaceState(null,'','bienvenue.html'); go('intro1'); } return; }
+  if(AUTH_DONE) return;
+  AUTH_DONE = true;
   USER = sess.user;
-  await initProfile();
-  if(PROF && PROF.age && PROF.poids && PROF.taille){ window.location.replace('dashboard.html'); return; }
-  var md = USER.user_metadata || {};
-  if(!S.prenom) S.prenom = (PROF && PROF.prenom) || md.prenom || md.given_name || ((md.full_name||md.name||'').split(' ')[0]) || '';
-  history.replaceState(null,'','bienvenue.html#bilan');
-  go('bilan');
+  await afterAuth();
 })();
 </script>
 </body>
