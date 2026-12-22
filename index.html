@@ -4,6 +4,19 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <link rel="manifest" href="/manifest.json">
+<script>
+// Visiteur non connecté → écrans de bienvenue (mobile-first).
+// Exceptions : connexion (#connexion), récupération de mot de passe, retour
+// Google (#access_token), page de présentation demandée (?presentation).
+(function(){
+  try{
+    var h = location.hash || '', q = location.search || '';
+    if (/presentation/.test(q) || /connexion|type=recovery|access_token|error/.test(h)) return;
+    for (var i = 0; i < localStorage.length; i++){ if (/^sb-.*-auth-token$/.test(localStorage.key(i))) return; }
+    location.replace('bienvenue.html');
+  }catch(e){}
+})();
+</script>
 <meta name="theme-color" content="#2d4f1c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
