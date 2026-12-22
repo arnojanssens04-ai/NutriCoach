@@ -840,6 +840,25 @@ body {
 .fav-item .fav-name { font-weight:600; font-size:.86rem; }
 .fav-item .fav-det { font-size:.72rem; color:var(--text2); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .fav-del { border:none; background:none; color:var(--text3); font-size:1rem; cursor:pointer; padding:6px; }
+
+/* Hydratation + historique */
+.wt-top { display:flex; justify-content:space-between; align-items:baseline; }
+.wt-val { font-family:'Lora',serif; font-weight:700; font-size:1.2rem; color:#2f7bb5; }
+.wt-glasses { display:flex; flex-wrap:wrap; gap:6px; margin:10px 0 8px; }
+.wt-g { width:26px; height:32px; border:2px solid #9cc3e0; border-top:none; border-radius:0 0 7px 7px; position:relative; overflow:hidden; }
+.wt-g.full::after { content:''; position:absolute; left:0; right:0; bottom:0; height:80%; background:#5aa5d8; }
+.wt-btns { display:flex; gap:8px; }
+.wt-btn { flex:1; border:1px solid #9cc3e0; background:#eef6fc; color:#1f5f8f; font:600 .8rem 'Inter',sans-serif; padding:10px; border-radius:999px; cursor:pointer; min-height:40px; }
+.wt-btn.minus { flex:0 0 48px; background:transparent; }
+.hist-day { border:1px solid var(--border); border-radius:12px; margin-bottom:8px; }
+.hist-day > summary { list-style:none; cursor:pointer; padding:11px 13px; display:flex; justify-content:space-between; gap:8px; font-size:.86rem; }
+.hist-day > summary::-webkit-details-marker { display:none; }
+.hist-day[open] > summary { border-bottom:1px solid var(--border); }
+.hist-meal { padding:8px 13px 4px; font-size:.7rem; text-transform:uppercase; letter-spacing:.5px; color:var(--text3); font-weight:600; }
+.hist-row { display:flex; justify-content:space-between; gap:8px; padding:5px 13px; font-size:.8rem; }
+.hist-row span:first-child { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.hist-row span:last-child { white-space:nowrap; color:var(--text2); }
+.hist-top { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px dashed var(--border); font-size:.8rem; }
 </style>
 <script src="protect.js?v=3"></script>
 </head>
@@ -970,6 +989,8 @@ body {
     <button type="button" class="ql-btn" onclick="copyYesterday()">&#8635; Copier hier</button>
     <button type="button" class="ql-btn" onclick="openFavoris()">&#9733; Mes repas favoris</button>
   </div>
+  <button type="button" class="ql-btn" style="width:100%;margin:-6px 0 14px" onclick="openHistorique()">&#128197; Mes jours pass&#233;s</button>
+  <div class="capp-card" id="water-card" style="display:none"></div>
   <div class="na-card" id="install-hint" style="display:none;background:var(--card2);border-color:var(--border)"></div>
   <div class="na-card" id="push-hint" style="display:none;background:var(--card2);border-color:var(--border)"></div>
 
@@ -4536,6 +4557,7 @@ async function renderCapHome(entries, T, tgt){
     renderHomeMoreSummary();
     renderInstallHint();
     renderPushHint();
+    renderWater();
     checkWeighInRequired(W);
   }catch(e){ console.error('[Cap Santé] renderCapHome', e); }
 }
@@ -4812,6 +4834,93 @@ async function toggleIaBilan(){
     try{ await sb.from('bilans').update({ia_statut:null}).eq('user_id',USER.id).eq('ia_statut','sans_consentement').gte('date', d7.toISOString().slice(0,10)); }catch(e){}
   }
   toast(v ? '\ud83e\udd16 L\u2019assistant r\u00e9pondra \u00e0 vos prochains bilans' : 'Vos bilans seront lus uniquement par un humain');
+}
+
+// ── Hydratation ────────────────────────────────────────────────────────
+// Objectif de boissons : ~30 ml/kg, borné entre 1,5 et 2,5 L (le reste de
+// l'eau vient des aliments). Stockage : table hydratation, ou localStorage
+// en secours si la migration 20261222000000 n'est pas encore passée.
+var CS_WATER = { date:null, ml:0, dbOk:true };
+function csWaterTarget(){ var w = (PROF && PROF.poids) || 65; return Math.max(1500, Math.min(2500, Math.round(w*30/250)*250)); }
+async function loadWater(){
+  var d = today();
+  if(CS_WATER.date === d) return CS_WATER;
+  var r = await sb.from('hydratation').select('ml').eq('user_id',USER.id).eq('date',d).maybeSingle();
+  if(r.error){ CS_WATER.dbOk = false; var v=0; try{ v=parseInt(localStorage.getItem('cs_water_'+d)||'0',10)||0; }catch(e){} CS_WATER.ml = v; }
+  else { CS_WATER.dbOk = true; CS_WATER.ml = (r.data && r.data.ml) || 0; }
+  CS_WATER.date = d;
+  return CS_WATER;
+}
+async function renderWater(){
+  var el = document.getElementById('water-card'); if(!el) return;
+  await loadWater();
+  var target = csWaterTarget(), ml = CS_WATER.ml, glasses = Math.round(target/250), full = Math.min(glasses, Math.floor(ml/250));
+  var g = ''; for(var i=0;i<Math.max(glasses, Math.ceil(ml/250));i++) g += '<div class="wt-g'+(i<Math.floor(ml/250)?' full':'')+'"></div>';
+  var msg = ml >= target ? 'Objectif atteint, bravo \ud83d\udca7' : 'Encore environ '+Math.ceil((target-ml)/250)+' verre(s) de 25 cl';
+  el.innerHTML = '<div class="wt-top"><div><div class="capp-ttl">\ud83d\udca7 Mon eau</div><div class="capp-sub">'+msg+'</div></div>'
+    + '<div class="wt-val">'+(ml/1000).toFixed(2).replace('.',',').replace(/0$/,'')+' L<span style="font-size:.7rem;color:var(--text3);font-weight:500"> / '+(target/1000).toFixed(1).replace('.',',')+' L</span></div></div>'
+    + '<div class="wt-glasses" aria-hidden="true">'+g+'</div>'
+    + '<div class="wt-btns"><button class="wt-btn minus" aria-label="Retirer un verre" onclick="addWater(-250)">\u2212</button><button class="wt-btn" onclick="addWater(250)">+ 1 verre (25 cl)</button><button class="wt-btn" onclick="addWater(500)">+ 1 bouteille (50 cl)</button></div>';
+  el.style.display = 'block';
+}
+async function addWater(delta){
+  await loadWater();
+  var v = Math.max(0, Math.min(10000, CS_WATER.ml + delta));
+  CS_WATER.ml = v;
+  renderWater();
+  if(CS_WATER.dbOk){
+    var r = await sb.from('hydratation').upsert({user_id:USER.id, date:CS_WATER.date, ml:v, updated_at:new Date().toISOString()}, {onConflict:'user_id,date'});
+    if(r.error){ CS_WATER.dbOk = false; }
+  }
+  if(!CS_WATER.dbOk){ try{ localStorage.setItem('cs_water_'+CS_WATER.date, String(v)); }catch(e){} }
+}
+
+// ── Historique des jours passés ────────────────────────────────────────
+async function openHistorique(){
+  csSheet('<h3>\ud83d\udcc5 Mes jours pass\u00e9s</h3><div class="cs-lead">Chargement\u2026</div>');
+  var since = new Date(); since.setDate(since.getDate()-13);
+  var sStr = since.getFullYear()+'-'+String(since.getMonth()+1).padStart(2,'0')+'-'+String(since.getDate()).padStart(2,'0');
+  var r = await sb.from('journal').select('date,repas,aliment,kcal,quantite').eq('user_id',USER.id).gte('date',sStr).order('date',{ascending:false}).order('id',{ascending:true});
+  if(r.error){ csSheet('<h3>\ud83d\udcc5 Mes jours pass\u00e9s</h3><div class="cs-lead">\u274c '+esc(r.error.message)+'</div>'); return; }
+  var rows = r.data || [];
+  var hideK = PROF && PROF.hide_exact_kcal === true;
+  var kc = function(v){ return hideK ? '' : Math.round(v||0)+' kcal'; };
+  if(!rows.length){ csSheet('<h3>\ud83d\udcc5 Mes jours pass\u00e9s</h3><div class="cs-lead">Rien n\'a encore \u00e9t\u00e9 not\u00e9 ces 14 derniers jours.</div>'); return; }
+
+  // Aliments qui ont le plus pesé sur 7 jours (pour repérer ce qui fait monter le total).
+  var lim7 = new Date(); lim7.setDate(lim7.getDate()-6);
+  var l7 = lim7.getFullYear()+'-'+String(lim7.getMonth()+1).padStart(2,'0')+'-'+String(lim7.getDate()).padStart(2,'0');
+  var agg = {};
+  rows.filter(function(e){ return e.date >= l7; }).forEach(function(e){
+    var k = (e.aliment||'?').trim(); var a = agg[k] || (agg[k] = {kcal:0, n:0}); a.kcal += +e.kcal||0; a.n++;
+  });
+  var top = Object.keys(agg).map(function(k){ return {nom:k, kcal:agg[k].kcal, n:agg[k].n}; }).sort(function(a,b){ return b.kcal-a.kcal; }).slice(0,5);
+
+  var byDay = {};
+  rows.forEach(function(e){ (byDay[e.date] = byDay[e.date] || []).push(e); });
+  var target = (typeof calcTargets==='function') ? (calcTargets().kcal||0) : 0;
+  var html = '<h3>\ud83d\udcc5 Mes jours pass\u00e9s</h3><div class="cs-lead">Touchez un jour pour voir le d\u00e9tail, aliment par aliment.</div>';
+  if(top.length){
+    html += '<div class="stitle" style="margin-top:4px">Ce qui a le plus compt\u00e9 cette semaine</div><div style="margin-bottom:14px">'
+      + top.map(function(t){ return '<div class="hist-top"><span>'+esc(t.nom)+(t.n>1?' <span style="color:var(--text3)">\u00d7'+t.n+'</span>':'')+'</span><span style="font-weight:600">'+(hideK ? '' : Math.round(t.kcal)+' kcal')+'</span></div>'; }).join('')
+      + '</div>';
+  }
+  html += Object.keys(byDay).sort().reverse().map(function(d, i){
+    var list = byDay[d], tot = list.reduce(function(s,e){ return s+(+e.kcal||0); },0);
+    var lbl = new Date(d+'T12:00:00').toLocaleDateString('fr-BE',{weekday:'long', day:'numeric', month:'long'});
+    lbl = lbl.charAt(0).toUpperCase()+lbl.slice(1);
+    if(d === today()) lbl = 'Aujourd\'hui';
+    var badge = (!hideK && target) ? (tot > target*1.1 ? ' <span style="color:var(--amber)">\u25b2</span>' : '') : '';
+    var meals = activeMealIds().concat(Object.keys(MEAL_META)).filter(function(m,ix,arr){ return arr.indexOf(m)===ix; });
+    var body = meals.map(function(m){
+      var items = list.filter(function(e){ return e.repas===m; }); if(!items.length) return '';
+      return '<div class="hist-meal">'+(MEAL_META[m]?MEAL_META[m].l:m)+'</div>' + items.map(function(e){
+        return '<div class="hist-row"><span>'+esc(e.aliment||'')+(e.quantite?' <span style="color:var(--text3)">\u00b7 '+Math.round(e.quantite)+' g</span>':'')+'</span><span>'+kc(e.kcal)+'</span></div>';
+      }).join('');
+    }).join('');
+    return '<details class="hist-day"'+(i===0?' open':'')+'><summary><span style="font-weight:600">'+lbl+'</span><span>'+(hideK ? list.length+' aliment(s)' : Math.round(tot)+' kcal'+(target?' <span style="color:var(--text3)">/ '+target+'</span>':''))+badge+'</span></summary>'+body+'<div style="height:6px"></div></details>';
+  }).join('');
+  csSheet(html);
 }
 
 // ── Feuilles (bottom sheets) ───────────────────────────────────────────
