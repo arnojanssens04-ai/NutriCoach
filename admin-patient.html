@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cap Santé — Fiche patient (admin)</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#13241a">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin-ui.css?v=1">
+<style>
+.ident { position:relative; border-radius:22px; background:var(--night); color:var(--cream); padding:22px; overflow:hidden; box-shadow:0 6px 0 #0a140e, 0 18px 34px rgba(19,36,26,0.22); display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
+.ident .mnt { position:absolute; right:0; bottom:0; opacity:.7; pointer-events:none; }
+.ident .big { position:relative; width:72px; height:72px; border-radius:999px; color:#fff; display:flex; align-items:center; justify-content:center; font-family:'Lora',Georgia,serif; font-weight:700; font-size:30px; flex-shrink:0; box-shadow:inset 0 -5px 0 rgba(0,0,0,0.22), 0 4px 0 #0a140e; }
+.ident .txt { position:relative; flex:1; min-width:240px; display:flex; flex-direction:column; gap:6px; }
+.ident .txt a.bk { display:inline-flex; align-items:center; gap:4px; font-size:13px; color:var(--cream2); text-decoration:none; }
+.ident h1 { color:var(--cream); }
+.ident .inf { font-size:14px; color:var(--cream2); }
+.ident .tags { display:flex; gap:8px; flex-wrap:wrap; padding-top:4px; }
+.ident .tags span { padding:4px 10px; border-radius:999px; background:rgba(243,239,230,0.12); font-size:12px; font-weight:600; }
+.ident .tags span.v { background:rgba(155,130,201,0.28); } .ident .tags span.r { background:rgba(215,154,154,0.3); } .ident .tags span.o { background:rgba(232,147,90,0.3); }
+.ident .acts { position:relative; display:flex; gap:8px; flex-wrap:wrap; }
+.btn.orange { background:var(--orange); color:var(--ink); box-shadow:0 3px 0 #b86a3a; }
+.btn.ghost { background:transparent; color:var(--cream); border:1px solid #6b7a6e; box-shadow:none; }
+.tabs { display:flex; gap:4px; padding:4px; border-radius:999px; background:#ece7dd; align-self:flex-start; flex-wrap:wrap; }
+.tabs button { min-height:40px; padding:0 18px; border-radius:999px; border:none; background:transparent; font:600 14px 'Inter',sans-serif; color:var(--muted); cursor:pointer; }
+.tabs button[aria-selected="true"] { background:#fff; color:var(--ink); box-shadow:0 2px 6px rgba(26,25,22,0.1); }
+.stat { padding:14px; border-radius:14px; background:var(--card2); box-shadow:inset 0 -3px 0 #ece7dd; }
+.stat b { display:block; font-family:'Lora',Georgia,serif; font-weight:700; font-size:26px; line-height:30px; }
+.stat span { font-size:12px; color:var(--muted); }
+.cal { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; }
+.cal.hd span { font-size:11px; color:var(--muted); text-align:center; }
+.cal i { height:26px; border-radius:7px; background:#ece7dd; box-shadow:inset 0 -3px 0 #d9d2c4; }
+.cal i.on { background:var(--sage); box-shadow:inset 0 -4px 0 var(--forest); }
+.cal i.fut { background:transparent; box-shadow:none; border:1px dashed var(--line2); }
+.cal i.today { outline:2px solid var(--orange); outline-offset:1px; }
+.meal { display:flex; gap:14px; align-items:flex-start; padding:14px 0; border-top:1px solid var(--line); }
+.meal .h { width:118px; flex-shrink:0; font-size:13px; font-weight:600; }
+.meal .l { flex:1; display:flex; flex-direction:column; gap:3px; font-size:13px; line-height:19px; color:var(--muted); min-width:0; }
+.meal .l span b { color:var(--ink); font-weight:500; }
+.meal .k { font-size:13px; font-weight:600; white-space:nowrap; }
+.daynav { display:flex; align-items:center; gap:8px; }
+.daynav button { width:40px; height:40px; border-radius:999px; border:1px solid var(--line2); background:#fff; box-shadow:0 3px 0 #e6e0d4; cursor:pointer; font-size:18px; color:var(--ink); }
+.daynav button:disabled { opacity:.4; cursor:default; }
+.noteit { padding:12px; border-radius:12px; background:var(--card2); font-size:13px; line-height:19px; display:flex; gap:10px; align-items:flex-start; }
+.noteit:first-of-type { background:var(--warnT); }
+.noteit p { margin:0; flex:1; white-space:pre-wrap; }
+.noteit button { border:none; background:none; color:var(--muted); cursor:pointer; font-size:12px; text-decoration:underline; padding:2px; }
+textarea.inp { width:100%; padding:10px 12px; border-radius:12px; border:1px solid var(--line2); font:400 14px 'Inter',sans-serif; resize:vertical; background:#fff; }
+.bil { border-top:1px solid var(--line); padding:12px 0; }
+.bil summary { display:flex; align-items:center; gap:14px; cursor:pointer; list-style:none; }
+.bil summary::-webkit-details-marker { display:none; }
+.bil dl { display:grid; grid-template-columns:minmax(140px,auto) 1fr; gap:6px 14px; margin:12px 0 2px 48px; font-size:13px; }
+.bil dt { color:var(--muted); } .bil dd { margin:0; }
+.quote { padding:14px; border-radius:14px; background:var(--card2); font-size:14px; line-height:21px; }
+.sig { display:flex; gap:10px; flex-wrap:wrap; }
+.sig div { flex:1 1 260px; padding:12px 14px; border-radius:14px; font-size:13px; line-height:19px; }
+.sig .danger { background:var(--dangerT); color:var(--danger); } .sig .warn { background:var(--warnT); color:var(--warn); }
+@media (max-width:560px){ .meal { flex-wrap:wrap; } .meal .h { width:100%; } .bil dl { margin-left:0; grid-template-columns:1fr; } .ident .mnt { display:none; } }
+</style>
+</head>
+<body>
+<div class="adm">
+  <aside id="cs-side"></aside>
+
+  <main>
+    <div id="load-err" hidden></div>
+    <section class="ident" id="ident">
+      <svg class="mnt" viewBox="0 0 600 140" width="600" height="140" aria-hidden="true"><path d="M0 140 L140 80 L220 110 L360 30 L470 95 L600 60 L600 140 Z" fill="#1f3a24"/><path d="M360 30 L384 66 L372 62 L360 72 L348 62 L336 66 Z" fill="#f3efe6" opacity=".55"/></svg>
+      <span class="big" id="av">…</span>
+      <div class="txt">
+        <a class="bk" href="admin-patients.html"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Patients</a>
+        <h1 id="nom">Chargement…</h1>
+        <span class="inf" id="inf"></span>
+        <div class="tags" id="tags"></div>
+      </div>
+      <div class="acts">
+        <a class="btn orange" id="b-msg" href="chat-admin.html?v=3">Écrire un message</a>
+        <a class="btn ghost" id="b-edit" href="admin.html">Modifier le profil</a>
+      </div>
+    </section>
+
+    <div class="sig" id="signaux" hidden></div>
+
+    <div class="tabs" role="tablist" aria-label="Sections de la fiche">
+      <button type="button" role="tab" aria-selected="true" data-t="vue" onclick="setTab('vue')">Vue d’ensemble</button>
+      <button type="button" role="tab" aria-selected="false" data-t="journal" onclick="setTab('journal')">Journal</button>
+      <button type="button" role="tab" aria-selected="false" data-t="bilans" onclick="setTab('bilans')">Bilans</button>
+    </div>
+
+    <div id="t-vue" style="display:flex;flex-direction:column;gap:22px">
+      <section class="g2">
+        <div class="card" style="display:flex;flex-direction:column;gap:6px">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline"><h2>Trajectoire du poids</h2><span class="note" id="w-sub"></span></div>
+          <div id="w-chart"></div>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:12px">
+          <h2>Son cap</h2>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px" id="cap"></div>
+          <div class="tip" id="cap-tip" hidden></div>
+        </div>
+      </section>
+      <section class="g3">
+        <div class="card" style="display:flex;flex-direction:column;gap:12px"><h2>Apports moyens · 7 jours</h2><span class="note" id="app-sub" style="margin-top:-8px"></span><div id="apports" style="display:flex;flex-direction:column;gap:12px"></div></div>
+        <div class="card" style="display:flex;flex-direction:column;gap:4px"><h2>Répartition de l’énergie</h2><span class="note">Part de chaque nutriment dans les calories, 7 jours</span><div id="macros"></div></div>
+        <div class="card" style="display:flex;flex-direction:column;gap:8px"><h2>Régularité</h2><span class="note" id="reg-sub"></span><div class="cal hd"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div><div id="cal" style="display:flex;flex-direction:column;gap:6px"></div></div>
+      </section>
+      <section class="g2">
+        <div class="card" style="display:flex;flex-direction:column;gap:12px">
+          <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><h2>Dernier bilan</h2><span id="bil-chip"></span></div>
+          <div id="bil-last"><span class="skel">Chargement…</span></div>
+        </div>
+        <div class="card" style="display:flex;flex-direction:column;gap:10px">
+          <h2>Notes privées</h2>
+          <span class="note" style="margin-top:-6px">Visibles seulement par les administrateurs, jamais par le patient</span>
+          <div id="notes" style="display:flex;flex-direction:column;gap:8px"><span class="skel">Chargement…</span></div>
+          <form id="note-form" onsubmit="addNote(event)" style="display:flex;flex-direction:column;gap:8px">
+            <label for="note-txt" style="font-size:13px;font-weight:600">Ajouter une note</label>
+            <textarea class="inp" id="note-txt" rows="2" maxlength="2000" placeholder="Ce qui a été convenu, une habitude à travailler…"></textarea>
+            <button class="btn" type="submit" style="align-self:flex-start">Enregistrer la note</button>
+          </form>
+        </div>
+      </section>
+    </div>
+
+    <div id="t-journal" hidden>
+      <section class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+          <div class="daynav"><button type="button" aria-label="Jour précédent" onclick="moveDay(-1)">‹</button><h2 id="j-date" style="min-width:200px;text-align:center"></h2><button type="button" id="j-next" aria-label="Jour suivant" onclick="moveDay(1)">›</button></div>
+          <span class="note" id="j-tot"></span>
+        </div>
+        <div id="j-list" style="margin-top:10px"></div>
+      </section>
+    </div>
+
+    <div id="t-bilans" hidden>
+      <section class="card"><h2>Bilans hebdomadaires</h2><span class="note">Les plus récents d’abord · pour valider un ajustement ou marquer « en parler » comme traité, ouvrez la page Bilans</span><div id="bil-list" style="margin-top:10px"></div></section>
+    </div>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="defis-commun.js?v=1"></script>
+<script src="admin-ui.js?v=1"></script>
+<script>
+CS_ADM.sidebar('patients');
+var UID = new URLSearchParams(location.search).get('id');
+var PROF = null, J = [], W = [], BILANS = [], DAY = TODAY, JOURCACHE = {};
+
+function setTab(t){
+  ['vue', 'journal', 'bilans'].forEach(function(k){ document.getElementById('t-'+k).hidden = k !== t; });
+  document.querySelectorAll('.tabs button').forEach(function(b){ b.setAttribute('aria-selected', String(b.dataset.t === t)); });
+  if(t === 'journal') renderJour();
+}
+
+async function load(){
+  if(!UID){ introuvable(); return; }
+  var since = addDays(TODAY, -34);
+  var res = await Promise.all([
+    sb.from('profiles').select('*').eq('id', UID).maybeSingle(),
+    sb.from('journal').select('*').eq('user_id', UID).gte('date', since).order('date'),
+    fetchAll(function(){ return sb.from('pesees').select('user_id,date,poids').eq('user_id', UID).order('date'); }),
+    sb.from('bilans').select('*').eq('user_id', UID).order('date', { ascending:false }),
+    sb.from('hydratation').select('date,ml').eq('user_id', UID).gte('date', addDays(TODAY, -6)),
+    sb.from('messages').select('is_admin_sender,created_at,deleted_at').eq('user_id', UID).order('created_at', { ascending:true }),
+    sb.from('solo_challenges').select('status').eq('user_id', UID).eq('status', 'active'),
+    sb.from('duo_challenges').select('status,creator_id,partner_id').eq('status', 'active').or('creator_id.eq.'+UID+',partner_id.eq.'+UID),
+    sb.from('duo_combats').select('status,creator_id,partner_id').eq('status', 'active').or('creator_id.eq.'+UID+',partner_id.eq.'+UID)
+  ]);
+  if(res[0].error || !res[0].data){ introuvable(res[0].error); return; }
+  PROF = res[0].data;
+  var errs = []; ['', 'journal', 'pesées', 'bilans', 'eau', 'messages'].forEach(function(n, i){ if(i && res[i].error) errs.push(n); });
+  if(errs.length){ var e = document.getElementById('load-err'); e.hidden = false; e.className = 'err'; e.textContent = 'Certaines données n’ont pas pu être lues : '+errs.join(', ')+'.'; }
+  J = res[1].data || [];
+  BILANS = res[3].data || [];
+  W = fusionPoids(res[2].data || [], BILANS.map(function(b){ return { user_id:UID, date:b.date, poids:b.poids }; }));
+  var byId = {}; byId[UID] = PROF;
+  var alerts = computeAlerts({ pesees: (res[2].data || []) }, byId, J);
+  var msgs = (res[5].data || []).filter(function(m){ return !m.deleted_at; });
+  var defis = [];
+  if((res[6].data || []).length) defis.push('Défi seul en cours');
+  if((res[7].data || []).length) defis.push('Défi à deux en cours');
+  if((res[8].data || []).length) defis.push('Duel en cours');
+  renderIdent(msgs, defis);
+  renderSignaux(alerts);
+  renderPoids();
+  renderApports(res[4].data || []);
+  renderRegularite();
+  renderDernierBilan();
+  renderBilans();
+  loadNotes();
+}
+
+function introuvable(err){
+  document.getElementById('nom').textContent = 'Patient introuvable';
+  document.getElementById('inf').textContent = err ? 'Lecture impossible : '+err.message : 'Ce compte n’existe plus ou le lien est incomplet.';
+  document.getElementById('av').textContent = '?';
+  document.querySelector('.tabs').hidden = true;
+  ['t-vue', 't-journal', 't-bilans'].forEach(function(k){ document.getElementById(k).hidden = true; });
+  document.querySelector('.ident .acts').hidden = true;
+}
+
+function renderIdent(msgs, defis){
+  var p = PROF;
+  document.title = 'Cap Santé — ' + nomComplet(p);
+  var av = document.getElementById('av'); av.textContent = initiale(p); av.style.background = avColor(p.id);
+  document.getElementById('nom').textContent = nomComplet(p);
+  var inscr = p.created_at ? (p.sexe === 'F' ? 'inscrite' : p.sexe === 'M' ? 'inscrit' : 'inscription') + ' le ' + new Date(p.created_at).toLocaleDateString('fr-BE', { day:'numeric', month:'long', year:'numeric' }) : '';
+  document.getElementById('inf').textContent = [p.age ? p.age+' ans' : '', p.taille ? fmtKg(p.taille / 100, 2)+' m' : '', inscr, p.jour_bilan ? 'bilan le '+p.jour_bilan : '', p.email || ''].filter(Boolean).join(' · ');
+  var tags = [['', OBJ[objectifDe(p)] || 'Objectif non choisi']];
+  if(p.kcal_target) tags.push(['', (p.plan_fixe && p.plan_fixe._active !== false ? 'Objectif forcé · ' : 'Objectif · ')+fmt(p.kcal_target)+' kcal/j']);
+  defis.forEach(function(d){ tags.push(['v', d]); });
+  var pa = (p.pathologies || []).map(function(k){ return PATHO[k] || k; });
+  tags.push(['', pa.length ? pa.join(', ') : 'Aucune pathologie déclarée']);
+  if(p.hide_exact_kcal) tags.push(['v', 'Profil sensible : l’app lui cache les chiffres']);
+  var last = msgs[msgs.length - 1];
+  if(last && !last.is_admin_sender) tags.push(['o', 'Message en attente depuis '+waitLbl(hoursSince(last.created_at))]);
+  document.getElementById('tags').innerHTML = tags.map(function(t){ return '<span'+(t[0] ? ' class="'+t[0]+'"' : '')+'>'+esc(t[1])+'</span>'; }).join('');
+  document.getElementById('b-msg').href = 'chat-admin.html?v=3&u=' + encodeURIComponent(p.id);
+  document.getElementById('b-edit').href = 'admin.html?edit=' + encodeURIComponent(p.id);
+}
+
+function renderSignaux(alerts){
+  var el = document.getElementById('signaux');
+  if(!alerts.length){ el.hidden = true; return; }
+  el.hidden = false;
+  el.innerHTML = alerts.map(function(a){ return '<div class="'+a.k+'"><strong>'+esc(a.lbl)+' · </strong>'+esc(a.why)+' <span style="opacity:.8">('+esc(a.since)+')</span></div>'; }).join('')
+    + '<div class="warn" style="flex-basis:100%;background:transparent;color:var(--muted);padding:0 4px">Signaux calculés automatiquement : à confirmer avec la personne, jamais un diagnostic.</div>';
+}
+
+// Pente du poids en kg par semaine (moindres carrés) sur les 4 dernières semaines.
+function pente(){
+  var l = W.filter(function(x){ return x.date >= addDays(TODAY, -28); });
+  if(l.length < 3 || daysBetween(l[0].date, l[l.length-1].date) < 14) return null;
+  var xs = l.map(function(x){ return daysBetween(l[0].date, x.date); }), ys = l.map(function(x){ return x.poids; });
+  var mx = xs.reduce(function(a, b){ return a + b; }, 0) / xs.length, my = ys.reduce(function(a, b){ return a + b; }, 0) / ys.length;
+  var num = 0, den = 0; xs.forEach(function(x, i){ num += (x - mx) * (ys[i] - my); den += (x - mx) * (x - mx); });
+  return den ? num / den * 7 : null;
+}
+
+function renderPoids(){
+  var w = W.filter(function(x){ return x.date >= addDays(TODAY, -56); });
+  var el = document.getElementById('w-chart'), vise = Number(PROF.poids_vise) || null, sl = pente();
+  document.getElementById('w-sub').textContent = w.length ? '8 semaines · '+w.length+' pesée'+plural(w.length, '', 's') : '8 semaines';
+  if(w.length < 2){
+    el.innerHTML = '<div class="empty">'+(w.length ? 'Une seule pesée sur 8 semaines ('+fmtKg(w[0].poids)+' kg le '+dateCourte(w[0].date)+') : pas encore de courbe.' : 'Aucune pesée sur les 8 dernières semaines.')+'</div>';
+  } else {
+    var vals = w.map(function(x){ return x.poids; });
+    var lo = Math.min.apply(null, vals), hi = Math.max.apply(null, vals);
+    var showT = vise && vise >= lo - 6 && vise <= hi + 6;
+    if(showT){ lo = Math.min(lo, vise); hi = Math.max(hi, vise); }
+    var proj = sl !== null ? w[w.length-1].poids + sl * 4 : null;
+    if(proj !== null){ lo = Math.min(lo, proj); hi = Math.max(hi, proj); }
+    var K = el.clientWidth && el.clientWidth < 520 ? 1.8 : 1;
+    var VMIN = Math.floor(lo - 1), VMAX = Math.ceil(hi + 1), X0 = 64, WD = 470, YT = 30, YB = 230, DP = 14;
+    var t0 = w[0].date, span = Math.max(1, daysBetween(t0, w[w.length-1].date));
+    var yv = function(v){ return YT + (VMAX - v) / (VMAX - VMIN) * (YB - YT); };
+    var P2 = w.map(function(x){ return [X0 + daysBetween(t0, x.date) / span * WD, yv(x.poids)]; });
+    var f = function(a){ return a[0].toFixed(0)+','+a[1].toFixed(1); };
+    var top = P2.map(f).join(' '), L = P2[P2.length-1];
+    var face = top+' '+L[0].toFixed(0)+','+YB+' '+P2[0][0].toFixed(0)+','+YB;
+    var back = P2.map(function(a){ return (a[0]+DP).toFixed(0)+','+(a[1]-DP).toFixed(1); }).join(' ')+' '+(L[0]+DP).toFixed(0)+','+(YB-DP)+' '+(P2[0][0]+DP).toFixed(0)+','+(YB-DP);
+    var side = f(L)+' '+(L[0]+DP).toFixed(0)+','+(L[1]-DP).toFixed(1)+' '+(L[0]+DP).toFixed(0)+','+(YB-DP)+' '+L[0].toFixed(0)+','+YB;
+    var rib = ''; for(var i = 1; i < P2.length; i++){ var a = P2[i-1], b = P2[i]; rib += '<polygon points="'+f(a)+' '+f(b)+' '+(b[0]+DP).toFixed(0)+','+(b[1]-DP).toFixed(1)+' '+(a[0]+DP).toFixed(0)+','+(a[1]-DP).toFixed(1)+'" fill="#a8c58b"/>'; }
+    var step = Math.max(1, Math.round((VMAX - VMIN) / 4)), grid = '';
+    for(var v = VMIN; v <= VMAX; v += step) grid += '<line x1="'+X0+'" x2="'+(X0+WD+150)+'" y1="'+yv(v).toFixed(1)+'" y2="'+yv(v).toFixed(1)+'" stroke="#ece7dd"/><text x="'+(X0-12)+'" y="'+(yv(v)+4).toFixed(1)+'" text-anchor="end" font-size="'+(11*K)+'" fill="#5c5852">'+v+'</text>';
+    var lbl = [0, Math.floor((w.length-1)/2), w.length-1].filter(function(k, i, arr){ return arr.indexOf(k) === i; }).map(function(k){ return '<text x="'+P2[k][0].toFixed(0)+'" y="'+(YB+20)+'" text-anchor="middle" font-size="'+(11*K)+'" fill="#5c5852">'+esc(dateCourte(w[k].date))+'</text>'; }).join('');
+    var tgt = showT ? '<line x1="'+X0+'" x2="'+(X0+WD+150)+'" y1="'+yv(vise).toFixed(1)+'" y2="'+yv(vise).toFixed(1)+'" stroke="#2d4f1c" stroke-width="1.6" stroke-dasharray="6 5"/><text x="'+(X0+6)+'" y="'+(yv(vise)+(yv(vise) > YB - 20 ? -8 : 16)).toFixed(1)+'" text-anchor="start" font-size="'+(12*K)+'" font-weight="700" fill="#1c3311" stroke="#fff" stroke-width="4" paint-order="stroke">Poids visé '+fmtKg(vise)+' kg</text>' : '';
+    var pj = '';
+    if(proj !== null){
+      var px = Math.min(720 - 60*K, L[0] + 120), py = yv(proj), up = py > YT + 40;
+      pj = '<path d="M'+f(L)+' L'+px.toFixed(0)+' '+py.toFixed(1)+'" stroke="#e8935a" stroke-width="2.5" stroke-dasharray="4 6" stroke-linecap="round" fill="none"/>'
+        + '<rect x="'+(px-58*K).toFixed(0)+'" y="'+(up ? py-34*K : py+8).toFixed(1)+'" width="'+(116*K)+'" height="'+(26*K)+'" rx="'+(13*K)+'" fill="#e8935a"/><text x="'+px.toFixed(0)+'" y="'+(up ? py-16*K : py+8+18*K).toFixed(1)+'" text-anchor="middle" font-size="'+(12*K)+'" font-weight="700" fill="#1a1916">Dans 4 sem. : '+fmtKg(proj)+'</text>';
+    }
+    var dots = P2.map(function(a){ return '<circle cx="'+a[0].toFixed(0)+'" cy="'+a[1].toFixed(1)+'" r="4" fill="#fff" stroke="#2d4f1c" stroke-width="2"/>'; }).join('');
+    el.innerHTML = '<svg viewBox="0 0 720 260" width="100%" role="img" aria-label="Poids de '+fmtKg(w[0].poids)+' kg le '+esc(dateCourte(w[0].date))+' à '+fmtKg(L ? w[w.length-1].poids : 0)+' kg le '+esc(dateCourte(w[w.length-1].date))+(showT ? ', poids visé '+fmtKg(vise)+' kg' : '')+'" style="display:block;height:auto">'
+      + grid + '<polygon points="'+back+'" fill="#dfe8d5"/><polygon points="'+side+'" fill="#2d4f1c"/>' + rib
+      + '<polygon points="'+face+'" fill="#4a7a3a" opacity=".92"/><polyline points="'+top+'" fill="none" stroke="#2d4f1c" stroke-width="2.5"/>' + tgt + dots + pj + lbl + '</svg>';
+  }
+  // Son cap
+  var o = objectifDe(PROF), cap = [], tip = '';
+  if(W.length){
+    var first = W[0], last = W[W.length-1], d = last.poids - first.poids;
+    cap.push([(d > 0 ? '+' : d < 0 ? '−' : '±')+fmtKg(Math.abs(d))+' kg', 'depuis la 1re pesée ('+dateCourte(first.date)+')', d < 0 && o === 'perte' ? 'var(--forest)' : '']);
+    cap.push([sl === null ? '—' : (sl > 0 ? '+' : sl < 0 ? '−' : '±')+fmtKg(Math.abs(sl))+' kg', sl === null ? 'rythme : pas assez de pesées sur 4 sem.' : 'par semaine, sur les 4 dernières', '']);
+    if(vise){
+      var reste = last.poids - vise;
+      cap.push([fmtKg(Math.abs(reste))+' kg', reste > 0 ? 'à perdre pour atteindre '+fmtKg(vise)+' kg' : reste < 0 ? 'à prendre pour atteindre '+fmtKg(vise)+' kg' : 'poids visé atteint', '']);
+      var sem = sl && Math.abs(sl) > 0.05 && Math.sign(-reste) === Math.sign(sl) ? Math.abs(reste / sl) : null;
+      cap.push([sem && sem <= 104 ? new Date(Date.now() + sem * 7 * 86400000).toLocaleDateString('fr-BE', { month:'long', year:'numeric' }) : '—', sem && sem <= 104 ? 'date estimée à ce rythme' : 'date estimée : pas calculable', '']);
+    } else {
+      cap.push([fmtKg(last.poids)+' kg', 'dernière pesée, '+ilYa(last.date), '']);
+      cap.push(['—', 'aucun poids visé enregistré', '']);
+    }
+    if(o === 'perte' && sl !== null) tip = sl < -1 ? 'Rythme plus rapide que la zone conseillée (0,25 à 1 kg par semaine) : à vérifier avec la personne.' : sl <= -0.25 ? 'Rythme dans la zone conseillée (0,25 à 1 kg par semaine).' : 'Poids plutôt stable ces 4 dernières semaines.';
+    var parSem = W.filter(function(x){ return x.date >= addDays(TODAY, -27); }).length / 4;
+    tip += (tip ? ' ' : '') + (parSem >= 1 ? 'Pesées régulières : environ '+fmtKg(parSem, parSem % 1 ? 1 : 0)+' par semaine.' : 'Pesées espacées : moins d’une par semaine.');
+  } else {
+    cap.push(['—', 'aucune pesée enregistrée', '']);
+    if(PROF.poids) cap.push([fmtKg(PROF.poids)+' kg', 'poids indiqué au profil', '']);
+    if(vise) cap.push([fmtKg(vise)+' kg', 'poids visé', '']);
+  }
+  document.getElementById('cap').innerHTML = cap.map(function(c){ return '<div class="stat"><b'+(c[2] ? ' style="color:'+c[2]+'"' : '')+'>'+esc(c[0])+'</b><span>'+esc(c[1])+'</span></div>'; }).join('');
+  var t = document.getElementById('cap-tip'); t.hidden = !tip; t.textContent = tip;
+}
+
+function renderApports(eau){
+  var from = addDays(TODAY, -6), j7 = J.filter(function(e){ return e.date >= from; });
+  var days = {}; j7.forEach(function(e){ days[e.date] = 1; });
+  var n = Object.keys(days).length;
+  document.getElementById('app-sub').textContent = n ? 'Moyenne des '+n+' jour'+plural(n, '', 's')+' notés sur 7' : 'Aucun repas noté ces 7 derniers jours';
+  if(!n){ document.getElementById('apports').innerHTML = ''; document.getElementById('macros').innerHTML = '<div class="empty">Rien à afficher.</div>'; return; }
+  var sum = function(f){ return j7.reduce(function(a, e){ return a + (Number(f(e)) || 0); }, 0) / n; };
+  var kcal = sum(function(e){ return e.kcal; }), prot = sum(function(e){ return e.proteines; }), glu = sum(function(e){ return e.glucides; }), lip = sum(function(e){ return e.lipides; });
+  var fib = sum(function(e){ return (Number(e.food_fibres_100) || 0) * (Number(e.quantite) || 0) / 100; });
+  var leg = sum(function(e){ return window.CS_ALIM ? CS_ALIM.vegGrams(e) : 0; });
+  var eauJ = {}; eau.forEach(function(h){ eauJ[h.date] = (eauJ[h.date] || 0) + (Number(h.ml) || 0); });
+  var eauN = Object.keys(eauJ).length, eauM = eauN ? Object.keys(eauJ).reduce(function(a, k){ return a + eauJ[k]; }, 0) / eauN / 1000 : null;
+  var pw = W.length ? W[W.length-1].poids : Number(PROF.poids) || null, protR = pw ? Math.round(pw * 0.8) : null;
+  var A = [
+    ['Énergie', fmt(kcal)+' kcal', PROF.kcal_target ? kcal / PROF.kcal_target : null, PROF.kcal_target ? 'objectif '+fmt(PROF.kcal_target)+' kcal' : 'pas d’objectif enregistré au profil'],
+    ['Protéines', fmt(prot)+' g', protR ? prot / protR : null, protR ? 'repère '+protR+' g (0,8 g par kg)'+(prot >= protR ? ' · atteint' : '') : 'repère : poids inconnu'],
+    ['Fibres', fmt(fib)+' g', fib / 25, 'repère 25 g'+(fib >= 25 ? ' · atteint' : '')],
+    ['Légumes', fmt(leg)+' g', leg / 300, 'repère 300 g'+(leg >= 300 ? ' · atteint' : '')],
+    ['Eau', eauM === null ? '—' : fmtKg(eauM)+' L', eauM === null ? 0 : eauM / 1.5, eauM === null ? 'pas d’eau notée cette semaine' : 'repère 1,5 L · notée '+eauN+' jour'+plural(eauN, '', 's')]
+  ];
+  document.getElementById('apports').innerHTML = A.map(function(a){
+    return '<div class="gauge"><div class="row"><span style="font-weight:600">'+esc(a[0])+'</span><span>'+esc(a[1])+'</span></div><div class="track"><div class="fill" style="width:'+Math.min(100, Math.round((a[2] || 0) * 100))+'%'+(a[2] > 1.15 && a[0] === 'Énergie' ? ';background:#e8935a' : '')+'"></div></div><span class="note">'+esc(a[3])+'</span></div>';
+  }).join('');
+  var e = glu * 4 + lip * 9 + prot * 4;
+  if(!e){ document.getElementById('macros').innerHTML = '<div class="empty">Nutriments non renseignés.</div>'; return; }
+  var seg = [['Glucides', glu * 4 / e, COL.gold], ['Lipides', lip * 9 / e, COL.orange], ['Protéines', prot * 4 / e, COL.blue]];
+  var z = 0, s = '', rest = 100;
+  seg.forEach(function(x, i){
+    var pct = i < 2 ? Math.round(x[1] * 100) : rest; rest -= pct;
+    var h = x[1] * 220;
+    s += isoBox(0, 0, z, 56, 56, h, 90, 150, x[2]);
+    var lp = P(56, 28, z + h / 2, 90, 150);
+    s += '<text x="'+(lp[0]+44).toFixed(0)+'" y="'+(lp[1]+4).toFixed(0)+'" font-size="15" font-weight="600" fill="#1a1916">'+x[0]+' · '+pct+' %</text>';
+    z += h;
+    x[3] = pct;
+  });
+  document.getElementById('macros').innerHTML = '<svg viewBox="0 -110 330 300" width="100%" height="230" role="img" aria-label="Répartition de l’énergie sur 7 jours : '+seg.map(function(x){ return x[0].toLowerCase()+' '+x[3]+' %'; }).join(', ')+'">'+s+'</svg>';
+}
+
+function renderRegularite(){
+  var days = {}; J.forEach(function(e){ days[e.date] = 1; });
+  var dow = (new Date(TODAY+'T12:00:00').getDay() + 6) % 7; // 0 = lundi
+  var start = addDays(TODAY, -dow - 28), html = '', notes = 0, total = 0;
+  for(var wk = 0; wk < 5; wk++){
+    html += '<div class="cal">';
+    for(var d = 0; d < 7; d++){
+      var day = addDays(start, wk * 7 + d), fut = day > TODAY, on = !!days[day];
+      if(!fut){ total++; if(on) notes++; }
+      html += '<i class="'+(fut ? 'fut' : on ? 'on' : '')+(day === TODAY ? ' today' : '')+'" title="'+esc(dateLongue(day))+(fut ? '' : on ? ' : noté' : ' : rien noté')+'"></i>';
+    }
+    html += '</div>';
+  }
+  document.getElementById('cal').innerHTML = html;
+  document.getElementById('reg-sub').textContent = notes+' jour'+plural(notes, '', 's')+' noté'+plural(notes, '', 's')+' sur les '+total+' derniers';
+}
+
+// ── Bilans ──
+var BIL_LBL = { poids:'Poids', tour_taille:'Tour de taille', tour_hanche:'Tour de hanches', contexte_semaine:'Contexte de la semaine', respect_plan:'Respect du plan', envies_sucrees:'Envies sucrées', faim_entre_repas:'Faim entre les repas',
+  acces_alimentation:'Accès à l’alimentation', ecart_alimentaire:'Écarts', activite_semaine:'Activité', troubles_digestifs:'Digestion', sommeil:'Sommeil', retention_eau:'Rétention d’eau', cycle_phase:'Cycle',
+  niveau_energie:'Énergie', humeur_semaine:'Humeur', diabetes_fatigue:'Fatigue (diabète)', diabetes_envies_sucre:'Envies de sucre (diabète)', hta_sel:'Sel (tension)', hta_symptomes:'Symptômes (tension)',
+  objectifs_notes:'Ses objectifs', commentaire_libre:'Commentaire', souhaite_en_parler:'Souhaite en parler' };
+function val(k, v){
+  if(v === true) return 'Oui'; if(v === false) return 'Non';
+  if(Array.isArray(v)) return v.join(', ');
+  if(v && typeof v === 'object') return JSON.stringify(v);
+  if(k === 'poids') return fmtKg(v)+' kg';
+  if(k === 'tour_taille' || k === 'tour_hanche') return v+' cm';
+  return String(v).replace(/_/g, ' ');
+}
+function statutBilan(b){
+  if(b.kcal_ajustement_status === 'pending') return ['Ajustement à valider', 'warn'];
+  if(b.souhaite_en_parler && !b.parler_traite) return ['Veut en parler', 'info'];
+  return ['Rien à traiter', 'ok'];
+}
+function renderDernierBilan(){
+  var el = document.getElementById('bil-last');
+  if(!BILANS.length){ el.innerHTML = '<div class="empty">Aucun bilan envoyé pour l’instant.</div>'; return; }
+  var b = BILANS[0], st = statutBilan(b);
+  document.getElementById('bil-chip').innerHTML = '<span class="chip '+st[1]+'">'+esc(st[0])+'</span>';
+  var faits = ['poids', 'niveau_energie', 'sommeil', 'faim_entre_repas', 'humeur_semaine'].filter(function(k){ return b[k] != null && b[k] !== ''; }).map(function(k){ return BIL_LBL[k]+' : '+val(k, b[k]); });
+  var mots = b.commentaire_libre || b.objectifs_notes;
+  el.innerHTML = '<div class="note" style="margin-bottom:8px">Envoyé '+esc(ilYa(b.date))+' ('+esc(dateCourte(b.date))+')'+(b.kcal_ajustement_status === 'pending' && b.kcal_ajustement_valeur_proposee ? ' · propose '+esc(fmt(b.kcal_ajustement_valeur_proposee))+' kcal/j' : '')+'</div>'
+    + (mots ? '<div class="quote">« '+esc(mots)+' »</div>' : '<div class="quote" style="color:var(--muted)">Pas de commentaire écrit cette semaine.</div>')
+    + (faits.length ? '<div class="note" style="margin-top:10px;line-height:19px">'+esc(faits.join(' · '))+'</div>' : '')
+    + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><a class="btn" href="bilan_recap.html">Ouvrir dans Bilans</a><button type="button" class="btn light" onclick="setTab(\'bilans\')">Tous ses bilans</button></div>';
+}
+function renderBilans(){
+  var el = document.getElementById('bil-list');
+  if(!BILANS.length){ el.innerHTML = '<div class="empty">Aucun bilan envoyé pour l’instant.</div>'; return; }
+  el.innerHTML = BILANS.map(function(b, i){
+    var st = statutBilan(b);
+    var rows = Object.keys(BIL_LBL).filter(function(k){ return b[k] != null && b[k] !== '' && !(Array.isArray(b[k]) && !b[k].length); })
+      .map(function(k){ return '<dt>'+esc(BIL_LBL[k])+'</dt><dd>'+esc(val(k, b[k]))+'</dd>'; }).join('');
+    return '<details class="bil"'+(i === 0 ? ' open' : '')+'><summary>'+cube(st[1] === 'ok' ? COL.green : st[1] === 'warn' ? COL.gold : COL.blue)
+      + '<span style="flex:1;min-width:0"><b style="display:block;font-size:14px">Bilan du '+esc(dateLongue(b.date).replace(/^./, function(c){ return c.toLowerCase(); }))+'</b><span class="note">'+(b.poids ? fmtKg(b.poids)+' kg' : 'pas de poids noté')+'</span></span><span class="chip '+st[1]+'">'+esc(st[0])+'</span></summary>'
+      + (rows ? '<dl>'+rows+'</dl>' : '<div class="note" style="margin:10px 0 0 48px">Aucune réponse détaillée.</div>') + '</details>';
+  }).join('');
+}
+
+// ── Journal jour par jour ──
+function moveDay(n){ var d = addDays(DAY, n); if(d > TODAY) return; DAY = d; renderJour(); }
+async function renderJour(){
+  document.getElementById('j-date').textContent = DAY === TODAY ? 'Aujourd’hui' : DAY === addDays(TODAY, -1) ? 'Hier' : dateLongue(DAY);
+  document.getElementById('j-next').disabled = DAY >= TODAY;
+  var list;
+  if(DAY >= addDays(TODAY, -34)) list = J.filter(function(e){ return e.date === DAY; });
+  else if(JOURCACHE[DAY]) list = JOURCACHE[DAY];
+  else {
+    document.getElementById('j-list').innerHTML = '<span class="skel">Chargement…</span>';
+    var r = await sb.from('journal').select('*').eq('user_id', UID).eq('date', DAY);
+    list = JOURCACHE[DAY] = r.data || [];
+  }
+  var tot = list.reduce(function(a, e){ return a + (Number(e.kcal) || 0); }, 0);
+  document.getElementById('j-tot').textContent = list.length ? fmt(tot)+' kcal'+(PROF.kcal_target ? ' · objectif '+fmt(PROF.kcal_target) : '') : '';
+  if(!list.length){ document.getElementById('j-list').innerHTML = '<div class="empty">Rien n’a été noté ce jour-là.</div>'; return; }
+  var g = {}; list.forEach(function(e){ (g[e.repas] = g[e.repas] || []).push(e); });
+  var keys = REPAS_ORDRE.filter(function(k){ return g[k]; }).concat(Object.keys(g).filter(function(k){ return REPAS_ORDRE.indexOf(k) < 0; }));
+  document.getElementById('j-list').innerHTML = keys.map(function(k){
+    var items = g[k], kc = items.reduce(function(a, e){ return a + (Number(e.kcal) || 0); }, 0);
+    return '<div class="meal"><span class="h">'+esc(REPAS[k] || k)+'</span><span class="l">'+items.map(function(e){ return '<span><b>'+esc(e.aliment || 'Aliment')+'</b>'+(e.quantite ? ' · '+esc(fmt(e.quantite))+' g' : '')+' · '+esc(fmt(e.kcal || 0))+' kcal</span>'; }).join('')+'</span><span class="k">'+fmt(kc)+' kcal</span></div>';
+  }).join('');
+}
+
+// ── Notes privées (table notes_admin, réservée aux admins) ──
+var ME_ID = null;
+async function loadNotes(){
+  var el = document.getElementById('notes');
+  var r = await sb.from('notes_admin').select('id,content,created_at,author_id').eq('user_id', UID).order('created_at', { ascending:false });
+  if(r.error){
+    el.innerHTML = '<div class="err">Les notes ne sont pas encore activées : lancez le SQL « notes privées » dans Supabase.</div>';
+    document.getElementById('note-form').hidden = true;
+    return;
+  }
+  document.getElementById('note-form').hidden = false;
+  var l = r.data || [];
+  el.innerHTML = l.length ? l.map(function(n){
+    return '<div class="noteit"><p><strong>'+esc(new Date(n.created_at).toLocaleDateString('fr-BE', { day:'numeric', month:'short' }))+'</strong> · '+esc(n.content)+'</p><button type="button" onclick="delNote(\''+esc(n.id)+'\')">Supprimer</button></div>';
+  }).join('') : '<div class="note">Aucune note pour l’instant.</div>';
+}
+async function addNote(ev){
+  ev.preventDefault();
+  var t = document.getElementById('note-txt'), v = t.value.trim();
+  if(!v) return;
+  var btn = ev.target.querySelector('button'); btn.disabled = true;
+  var r = await sb.from('notes_admin').insert({ user_id: UID, author_id: ME_ID, content: v });
+  btn.disabled = false;
+  if(r.error){ alert('La note n’a pas pu être enregistrée : '+r.error.message); return; }
+  t.value = '';
+  loadNotes();
+}
+async function delNote(id){
+  if(!confirm('Supprimer cette note ?')) return;
+  var r = await sb.from('notes_admin').delete().eq('id', id);
+  if(r.error){ alert('Suppression impossible : '+r.error.message); return; }
+  loadNotes();
+}
+
+CS_ADM.gate().then(function(me){ if(!me) return; ME_ID = me.uid; load(); CS_ADM.badges(); });
+// Redessine la courbe à la bonne taille de texte si la fenêtre change (téléphone tourné, etc.).
+var RZ = null; window.addEventListener('resize', function(){ clearTimeout(RZ); RZ = setTimeout(function(){ if(PROF) renderPoids(); }, 200); });
+</script>
+</body>
+</html>

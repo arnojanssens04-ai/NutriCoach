@@ -291,7 +291,12 @@ async function loadUsers(){
   ALL_USERS = res.data || [];
   renderStats();
   renderUsers(ALL_USERS);
+  // Ouverture directe depuis la nouvelle fiche patient : admin.html?edit=<id>
+  if(EDIT_PARAM && !EDIT_PARAM_DONE){ EDIT_PARAM_DONE = true; if(ALL_USERS.some(function(x){ return x.id === EDIT_PARAM; })) openEdit(EDIT_PARAM); }
 }
+var EDIT_PARAM = new URLSearchParams(location.search).get('edit'), EDIT_PARAM_DONE = false;
+// Revient sur la fiche patient quand on est venu de là.
+function retourFiche(){ if(EDIT_PARAM){ location.href = 'admin-patient.html?id=' + encodeURIComponent(EDIT_PARAM); return true; } return false; }
 
 function renderStats(){
   document.getElementById('st-total').textContent = ALL_USERS.length;
@@ -412,6 +417,7 @@ function toggleEditPatho(el){ el.classList.toggle('on'); }
 function closeEdit(){
   document.getElementById('edit-ov').classList.remove('on');
   EDITING_ID = null;
+  retourFiche();
 }
 
 async function loadUserJournal(uid){
@@ -485,6 +491,8 @@ async function deleteUserData(){
   var r = await sb.from('profiles').delete().eq('id',EDITING_ID);
   if(r.error){ toast('\u274c '+r.error.message); return; }
   toast('\u2705 Donn\u00e9es supprim\u00e9es');
+  // Venu de la fiche : la fiche n'existe plus, on revient à la liste des patients.
+  if(EDIT_PARAM){ EDIT_PARAM = null; setTimeout(function(){ location.href = 'admin-patients.html'; }, 900); }
   closeEdit();
   loadUsers();
 }

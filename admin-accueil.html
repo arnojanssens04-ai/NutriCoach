@@ -7,116 +7,12 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#13241a">
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-/* Design system Cap Santé : beige, cartes blanches surélevées, vert sapin, nuit de montagne. */
-:root { --page:#f5f3ee; --sunken:#f0ede6; --card:#fff; --card2:#f8f6f1; --line:rgba(26,25,22,0.1); --line2:rgba(26,25,22,0.18);
-  --forest:#2d4f1c; --forestT:rgba(45,79,28,0.08); --sage:#4a7a3a; --sageT:rgba(74,122,58,0.1); --ink:#1a1916; --muted:#5c5852;
-  --danger:#8b2a2a; --dangerT:rgba(139,42,42,0.08); --warn:#7a5c1e; --warnT:rgba(122,92,30,0.1); --info:#1e5a7a; --infoT:rgba(30,90,122,0.08);
-  --night:#13241a; --night2:#1f3a24; --cream:#f3efe6; --cream2:#c9c4b8; --orange:#e8935a; --violet:#6b4fa0; }
-* { box-sizing:border-box; }
-body { margin:0; background:var(--page); color:var(--ink); font-family:'Inter',system-ui,sans-serif; -webkit-font-smoothing:antialiased; }
-a { color:var(--forest); }
-.adm { display:flex; flex-wrap:wrap; align-items:stretch; min-height:100vh; }
-.side { flex:1 1 248px; max-width:100%; background:var(--night); color:var(--cream); }
-.side-in { padding:22px 14px; display:flex; flex-direction:column; gap:22px; height:100%; }
-.brand { display:flex; align-items:center; gap:10px; padding:0 6px; }
-.brand b { display:block; font-family:'Lora',Georgia,serif; font-size:18px; }
-.brand small { font-size:12px; color:var(--cream2); }
-.nav { display:flex; flex-direction:column; gap:4px; }
-.nav a { display:flex; align-items:center; gap:12px; min-height:44px; padding:0 12px; border-radius:12px; color:var(--cream2); font-size:14px; font-weight:500; text-decoration:none; white-space:nowrap; flex-shrink:0; }
-.nav a:hover { background:rgba(243,239,230,0.06); color:var(--cream); }
-.nav a[aria-current="page"] { background:rgba(243,239,230,0.1); color:var(--cream); font-weight:600; }
-.nav .bdg { margin-left:auto; min-width:22px; height:22px; padding:0 7px; border-radius:999px; background:rgba(243,239,230,0.14); color:var(--cream); font-size:12px; font-weight:700; display:inline-flex; align-items:center; justify-content:center; }
-.nav .bdg.hot { background:var(--orange); color:var(--ink); }
-.nav .bdg:empty { display:none; }
-.lab { display:flex; flex-direction:column; gap:2px; padding-top:14px; border-top:1px solid rgba(243,239,230,0.12); }
-.lab span.t { padding:0 12px 6px; font-size:11px; font-weight:700; letter-spacing:.6px; text-transform:uppercase; color:#8fa392; }
-.lab a { display:flex; align-items:center; gap:10px; min-height:36px; padding:0 12px; color:var(--cream2); font-size:13px; text-decoration:none; border-radius:10px; }
-.lab a:hover { background:rgba(243,239,230,0.06); }
-.me { margin-top:auto; display:flex; align-items:center; gap:10px; padding:12px; border-radius:14px; background:rgba(243,239,230,0.06); }
-.me .av { width:36px; height:36px; border-radius:999px; background:var(--orange); color:var(--ink); display:flex; align-items:center; justify-content:center; font-family:'Lora',Georgia,serif; font-weight:700; }
-.me small { display:block; font-size:12px; color:var(--cream2); }
-.back { display:flex; align-items:center; gap:8px; min-height:40px; padding:0 12px; color:var(--cream2); font-size:13px; text-decoration:none; }
-main { flex:999 1 560px; min-width:0; max-width:1240px; padding:30px 32px 40px; display:flex; flex-direction:column; gap:22px; }
-header.hd { display:flex; align-items:flex-end; justify-content:space-between; gap:16px; flex-wrap:wrap; }
-h1 { margin:0; font-family:'Lora',Georgia,serif; font-weight:700; font-size:30px; line-height:36px; }
-.sub { font-size:14px; color:var(--muted); }
-h2 { margin:0; font-family:'Lora',Georgia,serif; font-weight:600; font-size:18px; }
-.card { background:var(--card); border-radius:18px; border:1px solid var(--line); box-shadow:0 5px 0 #e6e0d4, 0 14px 28px rgba(26,25,22,0.06); padding:20px; min-width:0; }
-.note { font-size:12px; color:var(--muted); }
-.g2 { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:20px; }
-.g3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
-.kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; }
-@media (max-width:1180px){ .kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media (max-width:900px){ .side-in { height:auto; } .nav { flex-direction:row; overflow-x:auto; } .lab, .me, .back { display:none !important; } .g2, .g3 { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } main { padding:22px 16px 32px; } }
-@media (max-width:560px){ .alert-row { flex-wrap:wrap; } .alert-row > span:nth-child(2) { flex:1 1 calc(100% - 56px); } .alert-row .side-r { margin-left:52px; flex-direction:row; align-items:center; gap:8px; } }
-.seg { display:flex; gap:4px; padding:4px; border-radius:999px; background:#ece7dd; }
-.seg button { min-height:40px; padding:0 16px; border-radius:999px; border:none; background:transparent; font:600 13px 'Inter',sans-serif; color:var(--muted); cursor:pointer; }
-.seg button[aria-selected="true"] { background:#fff; color:var(--ink); box-shadow:0 2px 6px rgba(26,25,22,0.1); }
-.btn { min-height:44px; padding:0 16px; border-radius:999px; background:var(--forest); color:#fff; border:none; box-shadow:0 3px 0 #1c3311; display:inline-flex; align-items:center; justify-content:center; gap:8px; font:600 14px 'Inter',sans-serif; text-decoration:none; white-space:nowrap; cursor:pointer; }
-.btn.light { background:#fff; color:var(--ink); border:1px solid var(--line2); box-shadow:0 3px 0 #e6e0d4; }
-.hero { position:relative; border-radius:22px; background:var(--night); color:var(--cream); padding:22px 22px 8px; overflow:hidden; box-shadow:0 6px 0 #0a140e, 0 18px 34px rgba(19,36,26,0.25); min-width:0; }
-.hero .k { font-size:12px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:#a9c79a; }
-.hero .v { display:block; font-family:'Lora',Georgia,serif; font-weight:700; font-size:32px; margin-top:4px; }
-.hero .s { font-size:13px; color:var(--cream2); }
-.legend { display:flex; gap:14px; font-size:12px; color:var(--cream2); }
-.legend i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:6px; vertical-align:-1px; }
-.todo { display:flex; align-items:center; gap:12px; padding:10px 12px; border-radius:14px; background:var(--card2); border:1px solid var(--line); text-decoration:none; color:var(--ink); }
-.todo:hover { border-color:rgba(45,79,28,0.35); }
-.todo b { display:block; font-size:14px; }
-.todo small { display:block; font-size:12px; color:var(--muted); margin-top:2px; }
-.todo .n { margin-left:auto; min-width:30px; height:30px; padding:0 6px; border-radius:10px; background:#fff; border:1px solid var(--line2); box-shadow:0 3px 0 #e6e0d4; display:flex; align-items:center; justify-content:center; font-family:'Lora',Georgia,serif; font-weight:700; font-size:15px; }
-.todo.zero { opacity:.6; }
-.kpi { display:flex; flex-direction:column; gap:8px; padding:16px; }
-.kpi .l { font-size:12px; font-weight:600; color:var(--muted); }
-.kpi .v { font-family:'Lora',Georgia,serif; font-weight:700; font-size:28px; line-height:30px; }
-.chip { align-self:flex-start; display:inline-flex; align-items:center; padding:3px 9px; border-radius:999px; background:var(--sunken); color:var(--muted); font-size:12px; font-weight:600; white-space:nowrap; }
-.chip.ok { background:var(--sageT); color:var(--sage); } .chip.danger { background:var(--dangerT); color:var(--danger); } .chip.warn { background:var(--warnT); color:var(--warn); } .chip.info { background:var(--infoT); color:var(--info); }
-.alert-row { display:flex; align-items:center; gap:12px; padding:12px 4px; border-top:1px solid var(--line); text-decoration:none; color:var(--ink); }
-.alert-row .av { width:40px; height:40px; border-radius:999px; color:#fff; display:flex; align-items:center; justify-content:center; font-family:'Lora',Georgia,serif; font-weight:700; flex-shrink:0; box-shadow:inset 0 -3px 0 rgba(0,0,0,0.18); }
-.alert-row .who { font-size:14px; font-weight:600; } .alert-row .meta { font-size:12px; color:var(--muted); margin-left:8px; }
-.alert-row .why { font-size:13px; line-height:18px; margin-top:2px; }
-.alert-row .side-r { margin-left:auto; display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0; font-size:12px; color:var(--muted); }
-.gauge { display:flex; flex-direction:column; gap:6px; }
-.gauge .row { display:flex; justify-content:space-between; gap:8px; font-size:13px; }
-.gauge .track { height:14px; border-radius:999px; background:var(--sunken); box-shadow:inset 0 2px 3px rgba(26,25,22,0.12); }
-.gauge .fill { height:100%; border-radius:999px; background:var(--sage); box-shadow:inset 0 -3px 0 rgba(0,0,0,0.18), inset 0 2px 0 rgba(255,255,255,0.25); }
-.tip { padding:12px; border-radius:14px; background:var(--forestT); font-size:13px; line-height:19px; }
-.mini { padding:10px 12px; border-radius:12px; background:var(--card2); }
-.mini b { display:block; font-family:'Lora',Georgia,serif; font-size:20px; }
-.empty { padding:16px 4px; font-size:13px; color:var(--muted); border-top:1px solid var(--line); }
-.skel { color:var(--muted); font-size:13px; }
-.err { padding:12px; border-radius:12px; background:var(--warnT); color:var(--warn); font-size:13px; }
-svg text { font-family:'Inter',sans-serif; }
-</style>
+<link rel="stylesheet" href="admin-ui.css?v=1">
+<style>/* (styles communs dans admin-ui.css) */</style>
 </head>
 <body>
 <div class="adm">
-  <aside class="side">
-    <div class="side-in">
-      <div class="brand">
-        <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="11" fill="#1f3a24"/><path d="M4 31L15 14l5 6 4-5 10 16z" fill="#2d4f1c"/><path d="M15 14l4 6-4-2-4 3z" fill="#f3efe6" opacity=".9"/><path d="M24 15V6" stroke="#f3efe6" stroke-width="1.6"/><path d="M25 6l6 2.4-6 2.4z" fill="#e8935a"/></svg>
-        <span><b>Cap Santé</b><small>Espace administrateur</small></span>
-      </div>
-      <nav class="nav" aria-label="Administration">
-        <a href="admin-accueil.html" aria-current="page"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg><span>Vue d’ensemble</span></a>
-        <a href="admin.html"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.6a3.4 3.4 0 0 1 0 6.8"/></svg><span>Patients</span><span class="bdg" id="nb-patients"></span></a>
-        <a href="chat-admin.html?v=3"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg><span>Messages</span><span class="bdg hot" id="nb-messages"></span></a>
-        <a href="bilan_recap.html"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"/><path d="M9 12h7M9 16h5"/></svg><span>Bilans</span><span class="bdg" id="nb-bilans"></span></a>
-        <a href="annonces.html"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h3l8 5V5L6 10z"/><path d="M18 9a4 4 0 0 1 0 6"/></svg><span>Annonces</span></a>
-        <a href="maj.html"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/></svg><span>Mises à jour</span><span class="bdg" id="nb-maj"></span></a>
-        <a href="aliments.html"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 19C5 10 11 4 20 4c0 9-6 15-15 15z"/><path d="M6 18L14 10"/></svg><span>Aliments</span></a>
-      </nav>
-      <div class="lab">
-        <span class="t">Laboratoire</span>
-        <a href="conseils.html">Observation des journaux</a>
-        <a href="nutrition-simulator-admin.html">Simulateur de cartes</a>
-        <a href="compagnon-admin.html">Compagnon (test)</a>
-      </div>
-      <div class="me"><span class="av" id="me-init">A</span><span><span id="me-name" style="font-size:14px;font-weight:600">Admin</span><small>Administrateur</small></span></div>
-      <a class="back" href="dashboard.html">‹ Retour à l’app</a>
-    </div>
-  </aside>
+  <aside id="cs-side"></aside>
 
   <main>
     <header class="hd">
@@ -151,7 +47,7 @@ svg text { font-family:'Inter',sans-serif; }
 
     <section class="g2">
       <div class="card" id="surveiller">
-        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>Patients à surveiller</h2><a href="admin.html" style="font-size:13px;font-weight:600">Tous les patients</a></div>
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap"><h2>Patients à surveiller</h2><a href="admin-patients.html" style="font-size:13px;font-weight:600">Tous les patients</a></div>
         <div class="note" style="padding:4px 0 8px">Signaux calculés à partir des journaux et des pesées : à confirmer avec la personne, jamais un diagnostic.</div>
         <div id="alerts"><span class="skel">Chargement…</span></div>
       </div>
@@ -188,61 +84,10 @@ svg text { font-family:'Inter',sans-serif; }
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="defis-commun.js?v=1"></script>
+<script src="admin-ui.js?v=1"></script>
 <script>
-var sb = supabase.createClient('https://ojzjihzsycsfkcsjptrm.supabase.co', 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl');
 var PERIODE = 14, DATA = null, ME = null;
-
-function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-// Dates locales (Belgique) au format AAAA-MM-JJ.
-function ymd(d){ return d.toLocaleDateString('sv-SE'); }
-function addDays(s, n){ var d = new Date(s+'T12:00:00'); d.setDate(d.getDate()+n); return ymd(d); }
-var TODAY = ymd(new Date());
-function fmt(n){ return Math.round(n).toLocaleString('fr-BE'); }
-function plural(n, a, b){ return n > 1 ? b : a; }
-function hoursSince(iso){ return Math.max(0, (Date.now() - new Date(iso).getTime()) / 3600000); }
-function waitLbl(h){ return h < 1 ? 'moins d’une heure' : h < 48 ? Math.round(h)+' h' : Math.round(h/24)+' jours'; }
-var AV = ['#a5531f', '#4a7a3a', '#1e5a7a', '#6b4fa0', '#7a5c1e', '#8b2a2a', '#2d4f1c', '#5c5852'];
-function avColor(id){ var h = 0; String(id).split('').forEach(function(c){ h = (h*31 + c.charCodeAt(0)) >>> 0; }); return AV[h % AV.length]; }
-function nomCourt(p){ return ((p && p.prenom) || 'Sans nom') + (p && p.nom ? ' '+p.nom.charAt(0)+'.' : ''); }
-
-// Lit toutes les lignes d'une requête, 1 000 par 1 000 (limite de Supabase).
-async function fetchAll(build){
-  var out = [], from = 0;
-  for(var guard = 0; guard < 60; guard++){
-    var r = await build().range(from, from + 999);
-    if(r.error) return { data: out, error: r.error };
-    out = out.concat(r.data || []);
-    if(!r.data || r.data.length < 1000) break;
-    from += 1000;
-  }
-  return { data: out, error: null };
-}
-
-// ── Isométrie : boîtes en 3D, projection 30° ──
-var C30 = Math.cos(Math.PI/6);
-function P(x, y, z, cx, cy){ return [cx + (x - y) * C30, cy + (x + y) * 0.5 - z]; }
-function pts(l){ return l.map(function(p){ return p[0].toFixed(1)+','+p[1].toFixed(1); }).join(' '); }
-function isoBox(x, y, z, w, d, h, cx, cy, col){
-  var t = [P(x,y,z+h,cx,cy), P(x+w,y,z+h,cx,cy), P(x+w,y+d,z+h,cx,cy), P(x,y+d,z+h,cx,cy)];
-  var l = [P(x,y+d,z,cx,cy), P(x+w,y+d,z,cx,cy), P(x+w,y+d,z+h,cx,cy), P(x,y+d,z+h,cx,cy)];
-  var r = [P(x+w,y,z,cx,cy), P(x+w,y+d,z,cx,cy), P(x+w,y+d,z+h,cx,cy), P(x+w,y,z+h,cx,cy)];
-  return '<polygon points="'+pts(l)+'" fill="'+col[1]+'"/><polygon points="'+pts(r)+'" fill="'+col[2]+'"/><polygon points="'+pts(t)+'" fill="'+col[0]+'"/>';
-}
-var COL = { green:['#8fb36b','#4a7a3a','#2d4f1c'], orange:['#f3b48a','#e8935a','#b86a3a'], blue:['#9fc3d8','#3f7fa3','#1e5a7a'], violet:['#c4b2e2','#9b82c9','#6b4fa0'], gold:['#e9cf8f','#b9933a','#7a5c1e'], red:['#d79a9a','#a95252','#8b2a2a'],
-  g2:['#a8c58b','#5f8f4c','#3b6427'], g3:['#c3d7ad','#7aa364','#4f7a3a'] };
-function cube(col){ return '<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">'+isoBox(-7,-7,-7,14,14,14,17,17,col)+'</svg>'; }
-function columns(items, scale, opt){
-  opt = opt || {}; var gap = opt.gap || 88, w = opt.w || 30, cx0 = opt.cx0 || 40, cy = opt.cy || 40, s = '';
-  items.forEach(function(it, k){
-    var ox = cx0 + k * gap, h = Math.max(2, it.v * scale);
-    s += isoBox(0, 0, 0, w, w, h, ox, cy, it.col);
-    var v = P(w/2, w/2, h, ox, cy), t = P(w/2, w, 0, ox, cy);
-    s += '<text x="'+v[0].toFixed(0)+'" y="'+(v[1]-16).toFixed(0)+'" text-anchor="middle" style="font-family:Lora,Georgia,serif" font-weight="700" font-size="16" fill="#1a1916">'+esc(it.lbl2 != null ? it.lbl2 : it.v)+'</text>';
-    s += '<text x="'+t[0].toFixed(0)+'" y="'+(t[1]+22).toFixed(0)+'" text-anchor="middle" font-size="12" font-weight="600" fill="#1a1916">'+esc(it.lbl)+'</text>';
-    if(it.sub) s += '<text x="'+t[0].toFixed(0)+'" y="'+(t[1]+38).toFixed(0)+'" text-anchor="middle" font-size="12" fill="#5c5852">'+esc(it.sub)+'</text>';
-  });
-  return '<svg viewBox="'+(opt.vb || '0 -90 400 300')+'" width="100%" height="'+(opt.h || 240)+'" role="img" aria-label="'+esc(opt.aria || '')+'">'+s+'</svg>';
-}
+CS_ADM.sidebar('accueil');
 
 // ── Chargement ──
 async function load(){
@@ -367,35 +212,6 @@ function renderKpis(D, J, a7){
   document.getElementById('kpis').innerHTML = K.map(function(x){ return '<div class="card kpi"><span class="l">'+esc(x.l)+'</span><span class="v">'+esc(x.v)+'</span><span class="chip '+x.k+'">'+esc(x.d)+'</span></div>'; }).join('');
 }
 
-// Signaux à surveiller, calculés sur les 30 derniers jours.
-function computeAlerts(D, byId, J){
-  var out = [];
-  // 1. Perte rapide : plus d'1 kg par semaine en moyenne sur au moins 7 jours, et au moins 1,5 kg en tout.
-  var pw = {}; D.pesees.forEach(function(p){ if(byId[p.user_id] && p.date >= addDays(TODAY, -21)) (pw[p.user_id] = pw[p.user_id] || []).push(p); });
-  Object.keys(pw).forEach(function(uid){
-    var l = pw[uid]; if(l.length < 2) return;
-    var a = l[0], b = l[l.length-1], days = CS_DEFIS.daysBetween(a.date, b.date);
-    var drop = Number(a.poids) - Number(b.poids);
-    if(days >= 7 && drop >= 1.5 && drop / days * 7 > 1) out.push({ uid:uid, k:'danger', lbl:'À vérifier', score:3, why:'Perte de poids rapide : −'+drop.toFixed(1).replace('.', ',')+' kg en '+days+' jours', since:'dernière pesée '+new Date(b.date+'T12:00:00').toLocaleDateString('fr-BE', { day:'numeric', month:'short' }) });
-  });
-  // 2. Apport très bas : 3 jours de suite (récents) avec au moins 2 repas notés et moins de 1 000 kcal.
-  var days = {}; J.forEach(function(e){ var k = e.user_id+'|'+e.date; var d = days[k] = days[k] || { kcal:0, repas:{} }; d.kcal += Number(e.kcal) || 0; d.repas[e.repas] = 1; });
-  Object.keys(byId).forEach(function(uid){
-    var run = 0, best = 0;
-    for(var i = 6; i >= 1; i--){ var d = days[uid+'|'+addDays(TODAY, -i)]; if(d && Object.keys(d.repas).length >= 2 && d.kcal < 1000){ run++; best = Math.max(best, run); } else run = 0; }
-    if(best >= 3) out.push({ uid:uid, k:'danger', lbl:'À vérifier', score:3, why:'Apport très bas '+best+' jours de suite (moins de 1 000 kcal notées)'+(byId[uid].hide_exact_kcal ? ' · profil sensible' : ''), since:'cette semaine' });
-  });
-  // 3. Inactif : actif dans le mois, mais plus rien depuis 5 jours (compte de plus d'une semaine).
-  var lastDay = {}; J.forEach(function(e){ if(!lastDay[e.user_id] || e.date > lastDay[e.user_id]) lastDay[e.user_id] = e.date; });
-  Object.keys(lastDay).forEach(function(uid){
-    var p = byId[uid]; if(!p) return;
-    var gap = CS_DEFIS.daysBetween(lastDay[uid], TODAY);
-    if(gap >= 5 && p.created_at && CS_DEFIS.daysBetween(ymd(new Date(p.created_at)), TODAY) > 7)
-      out.push({ uid:uid, k:'warn', lbl:'Relancer', score:1 + Math.min(gap, 30)/100, why:'Plus aucun repas noté depuis '+gap+' jours', since:'dernier repas le '+new Date(lastDay[uid]+'T12:00:00').toLocaleDateString('fr-BE', { day:'numeric', month:'short' }) });
-  });
-  return out.sort(function(a, b){ return b.score - a.score; });
-}
-
 function renderAlerts(D, byId, J){
   var list = computeAlerts(D, byId, J);
   window.__alerts = list;
@@ -406,7 +222,7 @@ function renderAlerts(D, byId, J){
   box.innerHTML = shown.map(function(a){
     var p = byId[a.uid];
     var meta = [p.age ? p.age+' ans' : '', (p.pathologies || []).length ? (p.pathologies.length+' pathologie'+plural(p.pathologies.length,'','s')) : ''].filter(Boolean).join(' · ');
-    return '<a class="alert-row" href="chat-admin.html?v=3"><span class="av" style="background:'+avColor(a.uid)+'">'+esc(((p.prenom || '?').charAt(0)).toUpperCase())+'</span>'
+    return '<a class="alert-row" href="admin-patient.html?id='+encodeURIComponent(a.uid)+'"><span class="av" style="background:'+avColor(a.uid)+'">'+esc(((p.prenom || '?').charAt(0)).toUpperCase())+'</span>'
       + '<span style="min-width:0;flex:1"><span class="who">'+esc(nomCourt(p))+'</span><span class="meta">'+esc(meta)+'</span><div class="why">'+esc(a.why)+'</div></span>'
       + '<span class="side-r"><span class="chip '+a.k+'">'+esc(a.lbl)+'</span><span>'+esc(a.since)+'</span></span></a>';
   }).join('') + (list.length > shown.length ? '<div class="empty">… et '+(list.length - shown.length)+' autre'+plural(list.length - shown.length,'','s')+'.</div>' : '');
@@ -491,15 +307,10 @@ function renderDefis(d, partiel){
 
 // ── Démarrage : réservé aux administrateurs ──
 document.getElementById('today-lbl').textContent = new Date().toLocaleDateString('fr-BE', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, function(c){ return c.toUpperCase(); }) + ' · voici ce qui demande votre attention';
-sb.auth.getSession().then(async function(r){
-  if(!r.data || !r.data.session){ location.href = 'index.html'; return; }
-  var uid = r.data.session.user.id; ME = uid;
-  var me = await sb.from('profiles').select('role,prenom').eq('id', uid).single();
-  if(!me.data || me.data.role !== 'admin'){ location.href = 'dashboard.html'; return; }
-  var prenom = me.data.prenom || 'Admin';
-  document.getElementById('hello').textContent = 'Bonjour ' + prenom;
-  document.getElementById('me-name').textContent = prenom;
-  document.getElementById('me-init').textContent = prenom.charAt(0).toUpperCase();
+CS_ADM.gate().then(function(me){
+  if(!me) return;
+  ME = me.uid;
+  document.getElementById('hello').textContent = 'Bonjour ' + me.prenom;
   load();
 });
 </script>
