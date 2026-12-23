@@ -780,7 +780,7 @@ async function evaluateAndRender(challenge, container){
     // précise -- un bouton manuel évite de rester coincé si le partenaire
     // ne rejoint jamais. Signalé le 2026-09-10.
     + (waitingPartner && iAmCreator ? '<button type="button" class="chal-abandon" onclick="cancelInvite(\''+challenge.id+'\')">Annuler l\'invitation</button>' : '')
-    + (challenge.status==='active' ? renderDuoSimPanel(challenge, tpl, start) : '')
+    + (IS_ADMIN && challenge.status==='active' ? renderDuoSimPanel(challenge, tpl, start) : '')
     + '</div>';
 }
 
@@ -931,13 +931,14 @@ async function notifyCreatorIfPartnerJoined(challenge){
   challenge.creator_notified_join = true;
 }
 
-// Réservé aux admins pour l'instant -- fonctionnalité pas encore ouverte
-// aux vrais patients, même principe que le reste des tests en cours.
+// Ouvert à tous les comptes depuis le 23/12/2026. Seuls les outils de
+// test (avance du temps, remplir/vider ses jours) restent réservés aux admins.
+var IS_ADMIN = false;
 sb.auth.getSession().then(function(r){
   if(!r.data || !r.data.session){ window.location.href='index.html'; return; }
   USER = r.data.session.user;
   sb.from('profiles').select('role').eq('id',USER.id).single().then(function(res){
-    if(!res.data || res.data.role !== 'admin'){ window.location.href='dashboard.html'; return; }
+    IS_ADMIN = !!(res.data && res.data.role === 'admin');
     CS_DEFIS.myProfile(sb, USER.id).then(function(p){
       MY_PROF = p || {};
       renderDuoTierTabs();

@@ -574,17 +574,18 @@ async function loadMySoloChallenge(){
     + secondaryHtml
     + (expiryLbl ? '<div class="chal-expiry">&#128337; '+expiryLbl+'</div>' : '')
     + (challenge.status==='active' ? '<button type="button" class="chal-abandon" onclick="abandonSoloChallenge(\''+challenge.id+'\')">Abandonner ce défi</button>' : '')
-    + (challenge.status==='active' ? renderSimPanel(challenge, challenge.start_date, windowEnd, windowDays) : '')
+    + (IS_ADMIN && challenge.status==='active' ? renderSimPanel(challenge, challenge.start_date, windowEnd, windowDays) : '')
     + '</div>';
 }
 
-// Réservé aux admins pour l'instant -- fonctionnalité pas encore ouverte
-// aux vrais patients, même principe que le reste des tests en cours.
+// Ouvert à tous les comptes depuis le 23/12/2026. Seuls les outils de
+// test (avance du temps, remplir/vider ses jours) restent réservés aux admins.
+var IS_ADMIN = false;
 sb.auth.getSession().then(function(r){
   if(!r.data || !r.data.session){ window.location.href='index.html'; return; }
   USER = r.data.session.user;
   sb.from('profiles').select('role').eq('id',USER.id).single().then(function(res){
-    if(!res.data || res.data.role !== 'admin'){ window.location.href='dashboard.html'; return; }
+    IS_ADMIN = !!(res.data && res.data.role === 'admin');
     CS_DEFIS.myProfile(sb, USER.id).then(function(p){ MY_PROF = p || {}; loadMySoloChallenge(); });
   });
 });
