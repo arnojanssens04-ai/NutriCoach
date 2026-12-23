@@ -39,8 +39,18 @@ h2 { margin:0; font-family:'Lora',Georgia,serif; font-weight:600; font-size:18px
 .g2 { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(0,1fr); gap:20px; }
 .g3 { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:20px; }
 .kpis { display:grid; grid-template-columns:repeat(6,minmax(0,1fr)); gap:14px; }
+/* PC : le menu reste à l'écran pendant que la page défile, « Retour à l'app » toujours visible en bas. */
+@media (min-width:901px){ .side-in { position:sticky; top:0; height:100vh; height:100dvh; overflow-y:auto; } }
 @media (max-width:1180px){ .kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } }
-@media (max-width:900px){ .side-in { height:auto; } .nav { flex-direction:row; overflow-x:auto; } .lab, .me, .back { display:none !important; } .g2, .g3 { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } main { padding:22px 16px 32px; } }
+@media (max-width:900px){ .side-in { height:auto; } .nav { flex-direction:row; overflow-x:auto; } .me { display:none !important; }
+  /* Téléphone : logo + bouton « Retour à l'app » sur la 1re ligne, menu puis laboratoire en lignes défilantes. */
+  .side-in { flex-direction:row; flex-wrap:wrap; align-items:center; gap:14px; padding:16px 14px; }
+  .side-in .brand { flex:1 1 auto; min-width:0; }
+  .side-in .back { order:1; flex-shrink:0; min-height:44px; padding:0 16px; border-radius:999px; background:rgba(243,239,230,0.12); color:var(--cream); font-weight:600; font-size:14px; }
+  .side-in .nav { order:2; flex:1 1 100%; min-width:0; }
+  .side-in .lab { order:3; flex:1 1 100%; min-width:0; flex-direction:row; align-items:center; overflow-x:auto; gap:4px; padding-top:10px; }
+  .side-in .lab span.t { padding:0 8px 0 4px; flex-shrink:0; }
+  .side-in .lab a { white-space:nowrap; flex-shrink:0; background:rgba(243,239,230,0.06); border-radius:999px; } .g2, .g3 { grid-template-columns:1fr; } .kpis { grid-template-columns:repeat(2,minmax(0,1fr)); } main { padding:22px 16px 32px; } }
 @media (max-width:560px){ .alert-row { flex-wrap:wrap; } .alert-row > span:nth-child(2) { flex:1 1 calc(100% - 56px); } .alert-row .side-r { margin-left:52px; flex-direction:row; align-items:center; gap:8px; } }
 .seg { display:flex; gap:4px; padding:4px; border-radius:999px; background:#ece7dd; }
 .seg button { min-height:40px; padding:0 16px; border-radius:999px; border:none; background:transparent; font:600 13px 'Inter',sans-serif; color:var(--muted); cursor:pointer; }
