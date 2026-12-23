@@ -1,6 +1,14 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>
+// Ancienne messagerie admin remplacée par admin-messages.html (décembre 2026).
+// Le lien direct vers une conversation (?u=<id>) est conservé. ?ancien=1 affiche encore l'ancienne page en secours.
+(function(){
+  var q = new URLSearchParams(location.search);
+  if(!q.get('ancien')) location.replace('admin-messages.html' + (q.get('u') ? '?u=' + encodeURIComponent(q.get('u')) : ''));
+})();
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cap Sant&#233; &#8212; Discussion (Admin)</title>

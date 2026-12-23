@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
+<script>
+// Ancienne page admin remplacée par admin-accueil.html (décembre 2026).
+// Elle ne sert plus qu'à ouvrir la fenêtre « Modifier le profil » depuis la
+// fiche patient (admin.html?edit=<id>). ?ancien=1 affiche encore l'ancienne page en secours.
+(function(){
+  var q = new URLSearchParams(location.search);
+  if(q.get('edit')) document.documentElement.classList.add('edit-only');
+  else if(!q.get('ancien')) location.replace('admin-accueil.html');
+})();
+</script>
+<style>.edit-only .topbar, .edit-only .wrap { display:none !important; } .edit-only body { background:#f3efe6; min-height:100vh; }</style>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Cap Sant&#233; &#8212; Administration</title>

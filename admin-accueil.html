@@ -22,6 +22,7 @@
           <button type="button" role="tab" aria-selected="true" data-p="14" onclick="setPeriode(14)">14 jours</button>
           <button type="button" role="tab" aria-selected="false" data-p="30" onclick="setPeriode(30)">30 jours</button>
         </div>
+        <button type="button" class="btn light" id="resume-btn" onclick="envoyerApercu()" title="Le résumé part automatiquement chaque lundi à 8 h">M’envoyer le résumé de la semaine</button>
         <a class="btn" href="annonces.html">Écrire une annonce</a>
       </div>
     </header>
@@ -307,6 +308,20 @@ function renderDefis(d, partiel){
 
 // ── Démarrage : réservé aux administrateurs ──
 document.getElementById('today-lbl').textContent = new Date().toLocaleDateString('fr-BE', { weekday:'long', day:'numeric', month:'long' }).replace(/^./, function(c){ return c.toUpperCase(); }) + ' · voici ce qui demande votre attention';
+// Aperçu du résumé du lundi (notification + e-mail), envoyé tout de suite à l'admin connecté.
+async function envoyerApercu(){
+  var b = document.getElementById('resume-btn'); b.disabled = true; var t0 = b.textContent; b.textContent = 'Envoi…';
+  try {
+    var s = await sb.auth.getSession();
+    var r = await fetch('https://ojzjihzsycsfkcsjptrm.supabase.co/functions/v1/rappels-push', { method:'POST',
+      headers:{ 'Authorization':'Bearer '+s.data.session.access_token, 'Content-Type':'application/json' }, body: JSON.stringify({ resume_test:true }) });
+    var j = await r.json().catch(function(){ return {}; });
+    if(r.status === 429) alert('Un aperçu par heure au maximum. Réessayez un peu plus tard.');
+    else if(!r.ok) alert('L’aperçu n’a pas pu partir : '+(j.error || ('erreur '+r.status))+'. La fonction rappels-push est-elle bien redéployée ?');
+    else alert('Résumé envoyé : '+(j.email ? 'e-mail ✓' : 'pas d’e-mail (adresse ou réglage Resend manquant)')+' · '+(j.push ? 'notification ✓' : 'pas de notification (aucun appareil abonné)')+'.');
+  } catch(e){ alert('L’aperçu n’a pas pu partir : '+e.message); }
+  b.disabled = false; b.textContent = t0;
+}
 CS_ADM.gate().then(function(me){
   if(!me) return;
   ME = me.uid;
