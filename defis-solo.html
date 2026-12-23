@@ -9,7 +9,7 @@
 :root {
   --bg:#F7F6F1; --bg2:#EFEDE6; --card:#FFFFFF; --card2:#F7F6F1;
   --border:rgba(32,37,31,0.08); --border2:rgba(32,37,31,0.14);
-  --text:#20251F; --text2:#687067; --text3:#9AA096;
+  --text:#20251F; --text2:#687067; --text3:#646B62;
   --gold:#477A45; --gold-l:rgba(71,122,69,0.1);
   --amber:#F4B942; --amber-l:rgba(244,185,66,0.16);
   --social:#7667D8; --social-l:rgba(118,103,216,0.12);
@@ -98,6 +98,11 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 .tpl-opt-icon { font-size:1.5rem; flex-shrink:0; }
 .tpl-opt-lbl { font-size:.86rem; font-weight:600; }
 .tpl-opt-sub { font-size:.72rem; color:var(--text2); margin-top:2px; }
+.tpl-opt { width:100%; text-align:left; font:inherit; color:inherit; background:var(--card); }
+.tpl-opt.is-off { opacity:.55; cursor:not-allowed; }
+.tpl-opt-why { font-size:.74rem; color:var(--text2); margin-top:4px; }
+.tpl-opt-tip { font-size:.74rem; color:#3f6a3d; margin-top:4px; }
+.tier-tab { font:inherit; color:inherit; }
 
 .btn { width:100%; padding:13px; border-radius:var(--r-btn); border:none; background:var(--gold); color:#fff; font-family:'Lora',serif; font-size:.94rem; font-weight:700; cursor:pointer; margin-top:6px; }
 .btn:disabled { opacity:.5; cursor:not-allowed; }
@@ -132,9 +137,10 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
   <div id="picker-zone"></div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="defis-commun.js?v=1"></script>
 <script>
 var SURL = 'https://ojzjihzsycsfkcsjptrm.supabase.co';
 var SKEY = 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl';
@@ -188,70 +194,26 @@ var TIER_META = {
   hard:   { icon:'✨', label:'Avancé',        sub:'Composer son assiette' }
 };
 
-// ── Détection par mots-clés -- même convention que defis.html/dashboard.html
-// (copie volontairement propre à ce fichier, pas de dépendance croisée). ──
-var VEG_COLOR_PATTERNS = [
-  { color:'vert',   re:/brocoli|epinard|courgette|haricot vert|poireau|celeri|salade|chou vert|concombre|petit pois|poivron vert/ },
-  { color:'orange', re:/carotte|potiron|courge|poivron orange|patate douce/ },
-  { color:'rouge',  re:/tomate|poivron rouge|radis/ },
-  { color:'blanc',  re:/chou.fleur|oignon(?!s? rouges?)|champignon|navet|endive/ },
-  { color:'violet', re:/aubergine|chou rouge|oignons? rouges?|betterave/ }
-];
-function vegColorOf(n){ for(var i=0;i<VEG_COLOR_PATTERNS.length;i++){ if(VEG_COLOR_PATTERNS[i].re.test(n)) return VEG_COLOR_PATTERNS[i].color; } return null; }
-
-var FRUIT_REGEX = /pomme|poire|banane|orange|kiwi|fraise|ananas|mangue|raisin|pasteque|melon|peche|abricot|prune|cerise|figue|citron|lime|grenade|papaye|coing|litchi|mandarine|clementine|pamplemousse|framboise|myrtille|mure|groseille|cassis|datte/;
-var FRUIT_COLOR_PATTERNS = [
-  { color:'rouge',  re:/fraise|cerise|framboise|pomme rouge|grenade/ },
-  { color:'orange', re:/orange|mandarine|clementine|abricot|mangue|peche/ },
-  { color:'jaune',  re:/banane|ananas|citron|poire/ },
-  { color:'violet', re:/myrtille|mure|raisin noir|prune|cassis/ },
-  { color:'vert',   re:/kiwi|raisin vert|pomme/ }
-];
-function fruitColorOf(n){ for(var i=0;i<FRUIT_COLOR_PATTERNS.length;i++){ if(FRUIT_COLOR_PATTERNS[i].re.test(n)) return FRUIT_COLOR_PATTERNS[i].color; } return null; }
-
-var LEGUMINEUSE_REGEX = /lentille|pois chiche|haricot rouge|haricot blanc|haricot noir|feve|soja|edamame|pois casse/;
-var WHOLEGRAIN_REGEX = /complet|integral|avoine|quinoa|sarrasin|epeautre|boulgour|orge/;
-var GENERIC_STARCH_REGEX = /pain|pate|riz|pomme de terre|patate(?! douce)|semoule|polenta/;
-var NUTS_REGEX = /noix|amande|noisette|cajou|pistache|graine de courge|graine de tournesol|graine de chia|graine de lin|pignon|cacahuete|arachide/;
-var HERB_REGEX = /basilic|persil|coriandre|thym|romarin|origan|cumin|paprika|curcuma|gingembre|\bail\b|ciboulette|aneth|laurier|menthe fraiche/;
-var GOOD_FAT_REGEX = /avocat|huile.*(olive|colza|noix)|noix|amande|graine|saumon|maquereau|sardine/;
-var PROTEIN_PATTERNS = [
-  { name:'volaille',  vegetal:false, re:/poulet|dinde|volaille/ },
-  { name:'boeuf/veau',vegetal:false, re:/boeuf|veau/ },
-  { name:'porc',      vegetal:false, re:/porc|jambon|bacon/ },
-  { name:'poisson',   vegetal:false, re:/saumon|cabillaud|thon|sardine|maquereau|colin|lieu|sole|daurade|crevette|poisson/ },
-  { name:'oeuf',      vegetal:false, re:/oeuf/ },
-  { name:'laitier',   vegetal:false, re:/yaourt|fromage|skyr|kefir/ },
-  { name:'tofu/tempeh',vegetal:true, re:/tofu|tempeh|seitan/ },
-  { name:'legumineuse',vegetal:true, re:/lentille|pois chiche|haricot rouge|haricot blanc|haricot noir|feve|soja|edamame/ }
-];
-function proteinOf(n){ for(var i=0;i<PROTEIN_PATTERNS.length;i++){ if(PROTEIN_PATTERNS[i].re.test(n)) return PROTEIN_PATTERNS[i]; } return null; }
-var ULTRA_REGEX = /chips|crackers|soda|coca|pepsi|fanta|sprite|charcuterie|saucisse|nugget|pizza.*surgel|plat.*(cuisine|prepare)|barre.*chocolat|bonbon|confiserie|biscuit|cake|gateau.*industri|viennoiserie|hot.?dog|hamburger|mcdo|burger king|frites?|glace|sorbet|patisserie.*industri|donut|beignet|kebab|nutella|pate a tartiner|cereales?.*sucre|barre.*cereale|snack|cordon bleu|surimi/;
-function isUltraFood(entry){
-  if(entry.is_ultra_processed === true) return true;
-  if(entry.is_ultra_processed === false) return false;
-  return ULTRA_REGEX.test(normTxt(entry.aliment));
-}
-
+// ── Détection : base commune (defis-commun.js) ──
+var MY_PROF = {};
 // Classe UNE entrée du journal en tags -- utilisé ensuite pour construire
-// les tags AGRÉGÉS par repas (voir buildMealGroups).
+// les tags AGRÉGÉS par repas (voir buildMealGroups). Boissons sans
+// calories, sel et épices sont ignorés.
 function classifyEntry(e){
-  var n = normTxt(e.aliment);
-  var vegColor = vegColorOf(n);
-  var isFruit = FRUIT_REGEX.test(n);
-  var fruitColor = isFruit ? fruitColorOf(n) : null;
-  var protein = proteinOf(n);
+  var A = CS_ALIM, nom = e.aliment;
+  if(A.isNonAliment(nom)) return { name: nom, ignore: true };
+  var protein = A.proteinOf(nom, MY_PROF);
   return {
-    name: e.aliment, isVeg: !!vegColor, vegColor: vegColor,
-    isFruit: isFruit, fruitColor: fruitColor,
-    isLegumineuse: LEGUMINEUSE_REGEX.test(n),
-    isWholegrain: WHOLEGRAIN_REGEX.test(n),
-    isGenericStarch: GENERIC_STARCH_REGEX.test(n),
-    isNuts: NUTS_REGEX.test(n),
-    isHerb: HERB_REGEX.test(n),
-    isGoodFat: GOOD_FAT_REGEX.test(n),
+    name: A.key(nom), isVeg: A.isVeg(nom), vegColor: A.vegColor(nom),
+    isFruit: A.isFruit(nom), fruitColor: A.fruitColor(nom),
+    isLegumineuse: A.isLegum(nom),
+    isWholegrain: A.isWholegrain(nom),
+    isGenericStarch: A.isStarch(nom),
+    isNuts: A.isNuts(nom),
+    isHerb: A.isHerb(nom),
+    isGoodFat: A.isGoodFat(nom),
     protein: protein,
-    isUltra: isUltraFood(e)
+    isUltra: A.isUltra(e)
   };
 }
 
@@ -271,6 +233,7 @@ function buildMealGroups(entries){
     var wholegrainPresent=false, herbPresent=false, goodFatPresent=false, genericStarchPresent=false, allNonUltra=true;
     g.entries.forEach(function(e){
       var t = classifyEntry(e);
+      if(t.ignore) return;
       if(t.isVeg){ vegNames[t.name]=1; if(t.vegColor) vegColors[t.vegColor]=1; }
       if(t.isFruit){ fruitNames[t.name]=1; }
       if(t.isLegumineuse) legumineuseNames[t.name]=1;
@@ -379,12 +342,22 @@ var SOLO_TEMPLATES = [
   { id:'hard_complete_breakfast', tier:'hard', icon:'🥣', label:'Petit-déjeuner complet', sub:'Réussir 4 petits-déjeuners avec un fruit, une source de fibres et une source de protéines', metric:'complete_breakfast_meals', target:4, unit:'petits-déjeuners' }
 ];
 
+var SOLO_BESOINS = {
+  nuts_days:['noix'], nuts_variety:['noix'],
+  legumineuse_meals:['legumineuse'], legumineuse_meals_variety:['legumineuse'], legumineuse_creative:['legumineuse'],
+  wholegrain_meals:['cereale'], complete_week_meals:['cereale'], complete_plate_meals:['cereale'],
+  complete_breakfast_meals:['petit_dej'],
+  protein_variety:['proteine_var'], protein_variety_vegetal:['proteine_var'],
+  fruit_days:['fruit'], fruit_variety:['fruit']
+};
+function soloBesoins(t){ return SOLO_BESOINS[t.metric] || []; }
+
 function renderTierTabs(){
   var root = document.getElementById('picker-zone');
   var tabsHtml = '<div class="tier-tabs">' + Object.keys(TIER_META).map(function(t){
     var tm = TIER_META[t];
-    return '<div class="tier-tab'+(t===selectedTier?' on':'')+'" onclick="selectTier(\''+t+'\')">'
-      + '<span class="ico">'+tm.icon+'</span><span class="lbl">'+tm.label+'</span><div class="sub">'+tm.sub+'</div></div>';
+    return '<button type="button" class="tier-tab'+(t===selectedTier?' on':'')+'" aria-pressed="'+(t===selectedTier)+'" onclick="selectTier(\''+t+'\')">'
+      + '<span class="ico" aria-hidden="true">'+tm.icon+'</span><span class="lbl">'+tm.label+'</span><span class="sub" style="display:block">'+tm.sub+'</span></button>';
   }).join('') + '</div>';
   var listHtml = '<div id="tpl-list"></div><button class="btn" id="create-btn" onclick="createSoloChallenge()" disabled>Commencer ce défi</button>';
   root.innerHTML = '<div class="section-lbl">Choisir un défi</div>' + tabsHtml + listHtml;
@@ -395,10 +368,14 @@ function renderTemplateList(){
   var root = document.getElementById('tpl-list');
   var list = SOLO_TEMPLATES.filter(function(t){ return t.tier===selectedTier; });
   root.innerHTML = list.map(function(t){
-    return '<div class="tpl-opt" id="tpl-'+t.id+'" onclick="selectTpl(\''+t.id+'\')">'
-      + '<div class="tpl-opt-icon">'+t.icon+'</div>'
-      + '<div><div class="tpl-opt-lbl">'+esc(t.label)+'</div><div class="tpl-opt-sub">'+esc(t.sub)+'</div></div>'
-      + '</div>';
+    var ac = CS_DEFIS.acces(soloBesoins(t), MY_PROF);
+    var off = ac.statut === 'exclu';
+    return '<button type="button" class="tpl-opt'+(off?' is-off':'')+'" id="tpl-'+t.id+'"'+(off?' aria-disabled="true"':' onclick="selectTpl(\''+t.id+'\')"')+'>'
+      + '<div class="tpl-opt-icon" aria-hidden="true">'+t.icon+'</div>'
+      + '<div><div class="tpl-opt-lbl">'+esc(t.label)+'</div><div class="tpl-opt-sub">'+esc(t.sub)+'</div>'
+      + (off ? '<div class="tpl-opt-why">Pas proposé pour vous : '+esc(ac.raison)+'</div>' : '')
+      + (ac.astuces.length ? '<div class="tpl-opt-tip">💡 '+esc(ac.astuces.join(' '))+'</div>' : '')
+      + '</div></button>';
   }).join('');
 }
 function selectTpl(id){
@@ -608,7 +585,7 @@ sb.auth.getSession().then(function(r){
   USER = r.data.session.user;
   sb.from('profiles').select('role').eq('id',USER.id).single().then(function(res){
     if(!res.data || res.data.role !== 'admin'){ window.location.href='dashboard.html'; return; }
-    loadMySoloChallenge();
+    CS_DEFIS.myProfile(sb, USER.id).then(function(p){ MY_PROF = p || {}; loadMySoloChallenge(); });
   });
 });
 </script>

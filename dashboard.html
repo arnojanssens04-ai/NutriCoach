@@ -1647,6 +1647,7 @@ body {
      venir) &#8212; m&#234;me fichier inclus dans plan-fixe.html et recette.html,
      pour qu'une correction faite ici profite partout automatiquement. -->
 <script src="objectif-poids.js?v=1"></script>
+<script src="defis-commun.js?v=1"></script>
 <script src="regles-pathologies.js?v=11"></script>
 <script src="recettes-data.js?v=2"></script>
 <!-- Moteur de conseils nutritionnels (nutrition-*.js) — EXCEPTION SANCTIONNÉE
@@ -4465,6 +4466,7 @@ async function refreshDash(){
 
   checkWeeklyAlcohol();
   renderCapHome(entries, T, tgt);
+  csSyncDefis();
 }
 
 // Suivi hebdomadaire de l'alcool \u2014 RESTAUR\u00c9 (perdu lors d'un incident
@@ -4552,6 +4554,19 @@ function csTdee(p){
   return (p.activite_met_kcal>0) ? bmr*1.2+p.activite_met_kcal : bmr*(af[p.activite||'sedentary']||1.2);
 }
 
+// Défis à deux : ma progression est mise à jour depuis le tableau de bord
+// (au plus toutes les 2 minutes), sans attendre que j'ouvre la page des
+// défis. Sans ça, un partenaire qui notait ses repas sans ouvrir cette
+// page faisait échouer le défi à tort (voir defis-commun.js).
+function csSyncDefis(){
+  if(!window.CS_DEFIS || !USER) return;
+  try{
+    var last = Number(localStorage.getItem('csDefisSyncAt')) || 0;
+    if(Date.now() - last < 120000) return;
+    localStorage.setItem('csDefisSyncAt', String(Date.now()));
+  }catch(e){}
+  CS_DEFIS.syncAll(sb, USER.id);
+}
 async function renderCapHome(entries, T, tgt){
   try{
     var W = await loadWeightData(false);

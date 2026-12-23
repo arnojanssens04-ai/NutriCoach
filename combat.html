@@ -9,7 +9,7 @@
 :root {
   --bg:#F7F6F1; --bg2:#EFEDE6; --card:#FFFFFF; --card2:#F7F6F1;
   --border:rgba(32,37,31,0.08); --border2:rgba(32,37,31,0.14);
-  --text:#20251F; --text2:#687067; --text3:#9AA096;
+  --text:#20251F; --text2:#687067; --text3:#646B62;
   --gold:#477A45; --gold-l:rgba(71,122,69,0.1);
   --amber:#F4B942; --amber-l:rgba(244,185,66,0.16);
   --social:#7667D8; --social-l:rgba(118,103,216,0.12);
@@ -67,7 +67,7 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 .code-val { font-family:'Lora',serif; font-size:1.6rem; font-weight:700; letter-spacing:3px; color:var(--gold); }
 .code-hint { font-size:.72rem; color:var(--text2); margin-top:6px; }
 .join-row { display:flex; gap:8px; margin-top:10px; }
-.join-row input { flex:1; padding:11px 14px; border:1px solid var(--border2); border-radius:12px; font-size:.94rem; text-transform:uppercase; letter-spacing:2px; text-align:center; }
+.join-row input { min-width:0; width:100%; min-height:44px; flex:1; padding:11px 14px; border:1px solid var(--border2); border-radius:12px; font-size:.94rem; text-transform:uppercase; letter-spacing:2px; text-align:center; }
 
 /* Carte de combat actif */
 .cbt-card { background:var(--card); border:1px solid var(--border); border-radius:var(--r); box-shadow:0 10px 28px rgba(71,122,69,0.1); padding:20px 22px; margin-bottom:14px; }
@@ -100,7 +100,21 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 .cbt-day-dot.done { background:var(--gold); }
 
 .cbt-expiry { font-size:.76rem; color:var(--text3); margin:8px 0 4px; }
-.cbt-abandon { display:inline-block; margin-top:10px; font-size:.74rem; color:var(--text3); text-decoration:underline; cursor:pointer; background:none; border:none; padding:0; }
+.cbt-abandon { display:inline-flex; align-items:center; min-height:44px; margin-top:6px; font-size:.8rem; color:var(--text2); text-decoration:underline; cursor:pointer; background:none; border:none; padding:0 4px; }
+.tpl-opt { width:100%; text-align:left; font:inherit; color:inherit; background:var(--card); }
+.tpl-opt.is-off { opacity:.55; cursor:not-allowed; }
+.tpl-opt-why { font-size:.74rem; color:var(--text2); margin-top:4px; }
+.tpl-opt-tip { font-size:.74rem; color:#3f6a3d; margin-top:4px; }
+.tier-tab, .duration-opt { font:inherit; color:inherit; }
+.cbt-bar.empty .cbt-bar-me, .cbt-bar.empty .cbt-bar-partner { background:var(--bg2) !important; }
+.cbt-code-row { display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-top:10px; }
+.cbt-code { font-size:1.4rem; font-weight:800; letter-spacing:4px; }
+.cbt-note { font-size:.78rem; color:var(--text2); margin-top:8px; line-height:1.45; }
+.cbt-days2 { display:grid; grid-template-columns:auto 1fr; gap:6px 10px; align-items:center; margin-top:12px; font-size:.74rem; color:var(--text2); }
+.cbt-days2 .row { display:flex; gap:4px; flex-wrap:wrap; }
+.cbt-days2 .d { width:22px; height:22px; border-radius:6px; background:var(--bg2); display:flex; align-items:center; justify-content:center; font-size:.68rem; font-weight:700; }
+.cbt-days2 .d.on { background:var(--gold); color:#fff; }
+.cbt-days2 .d.on.p { background:var(--social); }
 
 /* Outils de test (admin) -- réutilise duo_combat_progress (la vraie table
    déjà lue par loadMyCombat), chaque compte n'écrit que SES PROPRES
@@ -156,9 +170,10 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
   <div id="picker-zone"></div>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="defis-commun.js?v=1"></script>
 <script>
 var SURL = 'https://ojzjihzsycsfkcsjptrm.supabase.co';
 var SKEY = 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl';
@@ -172,177 +187,52 @@ var selectedDuration = 7;
 function toast(m){ var t=document.getElementById('toast'); t.textContent=m; t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 2600); }
 function todayStr(){ var d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
 function addDaysStr(dateStr, n){ var d=new Date(dateStr+'T00:00:00'); d.setDate(d.getDate()+n); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
-function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function esc(s){ return CS_DEFIS.esc(s); }
 function normTxt(s){ return String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,''); }
 function genCode(){ var chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', out=''; for(var i=0;i<6;i++) out+=chars[Math.floor(Math.random()*chars.length)]; return out; }
 
-// ── Détection par mots-clés -- copie propre à ce fichier (même
-// convention que defis.html/defis-solo.html). ──────────────────────────
-var VEG_COLOR_PATTERNS = [
-  { color:'vert',   re:/brocoli|epinard|courgette|haricot vert|poireau|celeri|salade|chou vert|concombre|petit pois|poivron vert/ },
-  { color:'orange', re:/carotte|potiron|courge|poivron orange|patate douce/ },
-  { color:'rouge',  re:/tomate|poivron rouge|radis/ },
-  { color:'blanc',  re:/chou.fleur|oignon(?! rouge)|champignon|navet|endive/ },
-  { color:'violet', re:/aubergine|chou rouge|oignon rouge|betterave/ }
-];
-function vegColorOf(n){ for(var i=0;i<VEG_COLOR_PATTERNS.length;i++){ if(VEG_COLOR_PATTERNS[i].re.test(n)) return VEG_COLOR_PATTERNS[i].color; } return null; }
-var FRUIT_REGEX = /pomme|poire|banane|orange|kiwi|fraise|ananas|mangue|raisin|pasteque|melon|peche|abricot|prune|cerise|figue|citron|lime|grenade|papaye|coing|litchi|mandarine|clementine|pamplemousse|framboise|myrtille|mure|groseille|cassis|datte/;
-var LEGUMINEUSE_REGEX = /lentille|pois chiche|haricot rouge|haricot blanc|haricot noir|feve|soja|edamame|pois casse/;
-var WHOLEGRAIN_REGEX = /complet|integral|avoine|quinoa|sarrasin|epeautre|boulgour|orge/;
-var GENERIC_STARCH_REGEX = /pain|pate|riz|pomme de terre|patate(?! douce)|semoule|polenta/;
-var NUTS_REGEX = /noix|amande|noisette|cajou|pistache|graine de courge|graine de tournesol|graine de chia|graine de lin|pignon|cacahuete|arachide/;
-var PROTEIN_PATTERNS = [
-  { name:'volaille',   re:/poulet|dinde|volaille/ },
-  { name:'boeuf/veau', re:/boeuf|veau/ },
-  { name:'porc',       re:/porc|jambon|bacon/ },
-  { name:'poisson',    re:/saumon|cabillaud|thon|sardine|maquereau|colin|lieu|sole|daurade|crevette|poisson/ },
-  { name:'oeuf',       re:/oeuf/ },
-  { name:'laitier',    re:/yaourt|fromage|skyr|kefir/ },
-  { name:'tofu/tempeh',re:/tofu|tempeh|seitan/ },
-  { name:'legumineuse',re:/lentille|pois chiche|haricot rouge|haricot blanc|haricot noir|feve|soja|edamame/ }
-];
-function proteinOf(n){ for(var i=0;i<PROTEIN_PATTERNS.length;i++){ if(PROTEIN_PATTERNS[i].re.test(n)) return PROTEIN_PATTERNS[i].name; } return null; }
-var ULTRA_REGEX = /chips|crackers|soda|coca|pepsi|fanta|sprite|charcuterie|saucisse|nugget|pizza.*surgel|plat.*(cuisine|prepare)|barre.*chocolat|bonbon|confiserie|biscuit|cake|gateau.*industri|viennoiserie|hot.?dog|hamburger|mcdo|burger king|frites?|glace|sorbet|patisserie.*industri|donut|beignet|kebab|nutella|pate a tartiner|cereales?.*sucre|barre.*cereale|snack|cordon bleu|surimi/;
-function isUltraFood(entry){
-  if(entry.is_ultra_processed === true) return true;
-  if(entry.is_ultra_processed === false) return false;
-  return ULTRA_REGEX.test(normTxt(entry.aliment));
-}
-function structuredMealPresent(dayEntries){
-  var byMeal = {};
-  dayEntries.forEach(function(e){ if(!byMeal[e.repas]) byMeal[e.repas]=[]; byMeal[e.repas].push(e); });
-  return Object.keys(byMeal).some(function(repas){
-    var hasVeg=false, hasProtein=false, hasFeculent=false;
-    byMeal[repas].forEach(function(e){
-      var n = normTxt(e.aliment);
-      if(vegColorOf(n) || FRUIT_REGEX.test(n)) hasVeg=true;
-      if(proteinOf(n)) hasProtein=true;
-      if(WHOLEGRAIN_REGEX.test(n) || LEGUMINEUSE_REGEX.test(n) || GENERIC_STARCH_REGEX.test(n)) hasFeculent=true;
-    });
-    return hasVeg && hasProtein && hasFeculent;
-  });
-}
-function homemadeMealPresent(dayEntries){
-  var byMeal = {};
-  dayEntries.forEach(function(e){ if(!byMeal[e.repas]) byMeal[e.repas]=[]; byMeal[e.repas].push(e); });
-  return Object.keys(byMeal).some(function(repas){
-    return byMeal[repas].length>0 && byMeal[repas].every(function(e){ return !isUltraFood(e); });
-  });
-}
-
-// ── Paliers (pas de "Avancé" en Combat -- doit rester lisible, rapide,
-// amusant, jamais une règle complexe qui pousse à sur-enregistrer). ────
+// ── Catalogue et calcul des points : base commune (defis-commun.js) ──
 var TIER_META = { easy:{icon:'🌱',label:'Facile'}, medium:{icon:'🌿',label:'Intermédiaire'} };
-
-// ── Catalogue des duels (16) ─────────────────────────────────────────
-// mechanic 'presence' : 1 point le jour où la condition est vraie (déjà
-// plafonné à 1/jour puisqu'on ne regarde qu'une seule fois par jour).
-// mechanic 'new_item' : 1 point le jour où AU MOINS un élément nouveau
-// (jamais vu un jour précédent de ce duel) apparaît -- plafonné à 1/jour
-// même si plusieurs nouveautés le même jour, pour empêcher qu'ajouter
-// beaucoup d'aliments le même jour ne crée un écart énorme.
-var COMBAT_TEMPLATES = [
-  { id:'veg_meal',     tier:'easy', icon:'⚔️', label:'Duel légumes',            sub:'1 point par jour avec des légumes',              mechanic:'presence', check:'veg' },
-  { id:'fruit_day',    tier:'easy', icon:'⚔️', label:'Duel fruits',             sub:'1 point par jour avec un fruit',                 mechanic:'presence', check:'fruit' },
-  { id:'new_color',    tier:'easy', icon:'⚔️', label:'Duel couleurs',           sub:'1 point par nouvelle couleur de légume',         mechanic:'new_item', classify:'vegColor' },
-  { id:'breakfast',    tier:'easy', icon:'⚔️', label:'Duel petit-déjeuner',     sub:'1 point par petit-déjeuner enregistré',          mechanic:'presence', check:'breakfast' },
-  { id:'structured',   tier:'easy', icon:'⚔️', label:'Duel repas structuré',    sub:'1 point par jour avec légume + féculent + protéine', mechanic:'presence', check:'structured' },
-  { id:'wholegrain',   tier:'easy', icon:'⚔️', label:'Duel céréales complètes',  sub:'1 point par jour avec un choix complet',         mechanic:'presence', check:'wholegrain' },
-  { id:'legumineuse',  tier:'easy', icon:'⚔️', label:'Duel légumineuses',       sub:'1 point par jour avec une légumineuse',          mechanic:'presence', check:'legumineuse' },
-  { id:'nuts',         tier:'easy', icon:'⚔️', label:'Duel noix et graines',    sub:'1 point par jour avec noix ou graines',          mechanic:'presence', check:'nuts' },
-
-  { id:'veg_diversity',tier:'medium', icon:'⚔️', label:'Duel diversité végétale', sub:'1 point par nouvel aliment végétal (légume ou fruit)', mechanic:'new_item', classify:'vegFruitItem' },
-  { id:'rainbow',      tier:'medium', icon:'⚔️', label:'Duel arc-en-ciel',        sub:'1 point par nouvelle couleur végétale, une fois par jour', mechanic:'new_item', classify:'vegColor' },
-  { id:'veg_variety',  tier:'medium', icon:'⚔️', label:'Duel légumes variés',     sub:'1 point par nouveau légume enregistré',          mechanic:'new_item', classify:'vegItem' },
-  { id:'homemade',     tier:'medium', icon:'⚔️', label:'Duel repas maison',       sub:'1 point par jour avec un repas simple, peu transformé', mechanic:'presence', check:'homemade' },
-  { id:'legumineuse_v',tier:'medium', icon:'⚔️', label:'Duel légumineuses variées', sub:'1 point par nouvelle variété de légumineuse',  mechanic:'new_item', classify:'legumineuseItem' },
-  { id:'protein_v',    tier:'medium', icon:'⚔️', label:'Duel protéines variées',  sub:'1 point par nouvelle source de protéines',       mechanic:'new_item', classify:'proteinSource' },
-  { id:'breakfast_v',  tier:'medium', icon:'⚔️', label:'Duel petit-déjeuner varié', sub:'1 point par nouvel aliment au petit-déjeuner', mechanic:'new_item', classify:'breakfastItem' },
-  { id:'complete_meal',tier:'medium', icon:'⚔️', label:'Duel assiette complète',  sub:'1 point par repas validé avec légume, féculent et protéine', mechanic:'presence', check:'structured' }
-];
-
-function checkPresence(dayEntries, check){
-  if(check==='veg') return dayEntries.some(function(e){ return !!vegColorOf(normTxt(e.aliment)); });
-  if(check==='fruit') return dayEntries.some(function(e){ return FRUIT_REGEX.test(normTxt(e.aliment)); });
-  if(check==='breakfast') return dayEntries.some(function(e){ return e.repas==='breakfast'; });
-  if(check==='structured') return structuredMealPresent(dayEntries);
-  if(check==='wholegrain') return dayEntries.some(function(e){ return WHOLEGRAIN_REGEX.test(normTxt(e.aliment)); });
-  if(check==='legumineuse') return dayEntries.some(function(e){ return LEGUMINEUSE_REGEX.test(normTxt(e.aliment)); });
-  if(check==='nuts') return dayEntries.some(function(e){ return NUTS_REGEX.test(normTxt(e.aliment)); });
-  if(check==='homemade') return homemadeMealPresent(dayEntries);
-  return false;
-}
-// Renvoie les clés "découvertes" aujourd'hui pour une classification
-// donnée (une entrée peut contribuer plusieurs clés, ex: 2 couleurs).
-function itemsForClassify(dayEntries, classify){
-  var keys = [];
-  dayEntries.forEach(function(e){
-    var n = normTxt(e.aliment);
-    if(classify==='vegColor'){ var c=vegColorOf(n); if(c) keys.push(c); }
-    else if(classify==='vegFruitItem'){ if(vegColorOf(n)||FRUIT_REGEX.test(n)) keys.push(e.aliment); }
-    else if(classify==='vegItem'){ if(vegColorOf(n)) keys.push(e.aliment); }
-    else if(classify==='legumineuseItem'){ if(LEGUMINEUSE_REGEX.test(n)) keys.push(e.aliment); }
-    else if(classify==='proteinSource'){ var p=proteinOf(n); if(p) keys.push(p); }
-    else if(classify==='breakfastItem'){ if(e.repas==='breakfast') keys.push(e.aliment); }
-  });
-  return keys;
-}
-
-// Calcule, pour UNE personne, les points JOUR PAR JOUR sur toute la
-// fenêtre du combat -- traitement chronologique obligatoire pour la
-// mécanique "nouveauté" (discoveredSet construit au fil des jours,
-// jamais recalculé hors ordre).
-function computeCombatDailyPoints(entries, tpl, startDate, durationDays){
-  var byDate = {};
-  entries.forEach(function(e){ if(!byDate[e.date]) byDate[e.date]=[]; byDate[e.date].push(e); });
-  var discovered = {};
-  var points = [];
-  for(var i=0;i<durationDays;i++){
-    var d = addDaysStr(startDate, i);
-    var dayEntries = byDate[d] || [];
-    var pt = 0;
-    if(tpl.mechanic==='presence'){
-      pt = checkPresence(dayEntries, tpl.check) ? 1 : 0;
-    } else {
-      var keys = itemsForClassify(dayEntries, tpl.classify);
-      var hasNew = keys.some(function(k){ return !discovered[k]; });
-      pt = hasNew ? 1 : 0;
-      keys.forEach(function(k){ discovered[k]=1; });
-    }
-    points.push({ date:d, points:pt });
-  }
-  return points;
-}
+var COMBAT_TEMPLATES = CS_DEFIS.COMBAT_TEMPLATES;
+var MY_PROF = {};
+function combatTpl(id){ return CS_DEFIS.combatTemplate(id); }
 
 function renderTierTabs(){
   var root = document.getElementById('picker-zone');
   var tabsHtml = '<div class="tier-tabs">' + Object.keys(TIER_META).map(function(t){
     var tm = TIER_META[t];
-    return '<div class="tier-tab'+(t===selectedTier?' on':'')+'" onclick="selectTier(\''+t+'\')"><span class="ico">'+tm.icon+'</span><span class="lbl">'+tm.label+'</span></div>';
+    return '<button type="button" class="tier-tab'+(t===selectedTier?' on':'')+'" aria-pressed="'+(t===selectedTier)+'" onclick="selectTier(\''+t+'\')"><span class="ico" aria-hidden="true">'+tm.icon+'</span><span class="lbl">'+tm.label+'</span></button>';
   }).join('') + '</div>';
   root.innerHTML = '<div class="section-lbl">Créer un combat</div><div class="card">'
     + tabsHtml + '<div id="tpl-list"></div>'
     + '<div class="duration-row" id="duration-row">' + [3,5,7].map(function(n){
-        return '<div class="duration-opt'+(n===selectedDuration?' on':'')+'" onclick="selectDuration('+n+')">'+n+' jours</div>';
+        return '<button type="button" class="duration-opt'+(n===selectedDuration?' on':'')+'" aria-pressed="'+(n===selectedDuration)+'" onclick="selectDuration('+n+')">'+n+' jours</button>';
       }).join('') + '</div>'
     + '<button class="btn" id="create-btn" onclick="createCombat()" disabled>Créer et obtenir mon code</button>'
     + '<div class="code-box" id="new-code-box" style="display:none"><div class="code-val" id="new-code-val"></div><div class="code-hint">Envoyez ce code à la personne que vous défiez — valable 10 minutes.</div></div>'
     + '</div>'
     + '<div class="section-lbl">Rejoindre un combat</div>'
     + '<div class="card"><p style="font-size:.82rem;color:var(--text2)">Vous avez reçu un code ? Entrez-le ici.</p>'
-    + '<div class="join-row"><input type="text" id="join-code-input" placeholder="CODE" maxlength="6"><button class="btn" style="width:auto;margin:0;padding:11px 18px" onclick="joinCombat()">Rejoindre</button></div></div>';
+    + '<div class="join-row"><input type="text" id="join-code-input" placeholder="CODE" maxlength="16" aria-label="Code reçu" autocapitalize="characters" autocomplete="off" spellcheck="false" oninput="this.value=CS_DEFIS.cleanCode(this.value).slice(0,6)"><button class="btn" style="width:auto;margin:0;padding:11px 18px" onclick="joinCombat()">Rejoindre</button></div></div>';
   renderTemplateList();
 }
 function selectTier(t){ selectedTier=t; selectedTpl=null; renderTierTabs(); }
-function selectDuration(n){ selectedDuration=n; renderTierTabs(); }
+function selectDuration(n){
+  selectedDuration=n;
+  document.querySelectorAll('.duration-opt').forEach(function(el){ var on = el.textContent.indexOf(String(n))===0; el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); });
+}
 function renderTemplateList(){
   var root = document.getElementById('tpl-list');
   var list = COMBAT_TEMPLATES.filter(function(t){ return t.tier===selectedTier; });
   root.innerHTML = list.map(function(t){
-    return '<div class="tpl-opt" id="tpl-'+t.id+'" onclick="selectTpl(\''+t.id+'\')">'
-      + '<div class="tpl-opt-icon">'+t.icon+'</div>'
-      + '<div><div class="tpl-opt-lbl">'+esc(t.label)+'</div><div class="tpl-opt-sub">'+esc(t.sub)+'</div></div>'
-      + '</div>';
+    var ac = CS_DEFIS.acces(t.besoins, MY_PROF);
+    var off = ac.statut === 'exclu';
+    return '<button type="button" class="tpl-opt'+(off?' is-off':'')+'" id="tpl-'+t.id+'"'+(off?' aria-disabled="true"':' onclick="selectTpl(\''+t.id+'\')"')+'>'
+      + '<div class="tpl-opt-icon" aria-hidden="true">'+t.icon+'</div>'
+      + '<div><div class="tpl-opt-lbl">'+esc(t.label)+'</div><div class="tpl-opt-sub">'+esc(t.sub)+'</div>'
+      + (off ? '<div class="tpl-opt-why">Pas proposé pour vous : '+esc(ac.raison)+'</div>' : '')
+      + (ac.astuces.length ? '<div class="tpl-opt-tip">💡 '+esc(ac.astuces.join(' '))+'</div>' : '')
+      + '</div></button>';
   }).join('');
 }
 function selectTpl(id){
@@ -395,9 +285,12 @@ async function createCombat(){
     template_id: selectedTpl, creator_id: USER.id, invite_code: code, status:'pending', duration_days: selectedDuration
   }).select().single();
   if(r.error){ toast('❌ '+r.error.message); return; }
-  document.getElementById('new-code-box').style.display = 'block';
-  document.getElementById('new-code-val').textContent = code;
   loadMyCombat();
+}
+function copyCode(code){
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(code).then(function(){ toast('✅ Code copié'); }).catch(function(){ toast(code); });
+  } else toast(code);
 }
 // Même principe de sécurité que join_duo_challenge : passe par une
 // fonction Postgres security definer plutôt qu'une lecture directe, pour
@@ -407,8 +300,9 @@ async function createCombat(){
 // tables, et on redirige vers defis.html si c'est finalement un code
 // d'entraide.
 async function joinCombat(){
-  var code = (document.getElementById('join-code-input').value||'').replace(/\s+/g,'').toUpperCase();
+  var code = CS_DEFIS.cleanCode(document.getElementById('join-code-input').value);
   if(!code){ toast('Entrez un code'); return; }
+  if(await hasActiveChallengeInOtherModes()){ toast('Un autre défi est déjà en cours : terminez-le avant d\'en rejoindre un nouveau.'); return; }
 
   var r = await sb.rpc('join_duo_combat', { p_code: code });
   if(r.error){
@@ -421,11 +315,27 @@ async function joinCombat(){
     toast('❌ Code invalide, expiré ou défi déjà rejoint');
     return;
   }
-  toast('✅ Combat rejoint !');
   document.getElementById('join-code-input').value = '';
+  var joined = await sb.from('duo_combats').select('*').eq('invite_code', code).eq('partner_id', USER.id).maybeSingle();
+  var jt = joined.data && combatTpl(joined.data.template_id);
+  var ac = jt ? CS_DEFIS.acces(jt.besoins, MY_PROF) : { statut:'ok' };
+  if(joined.data && ac.statut === 'exclu'){
+    await sb.from('duo_combats').update({ status:'finished', abandoned_by:USER.id, finished_at:new Date().toISOString() }).eq('id', joined.data.id);
+    toast('Ce duel ne vous convient pas : '+ac.raison);
+    loadMyCombat();
+    return;
+  }
+  toast('✅ Duel rejoint !');
+  loadMyCombat();
+}
+async function cancelCombatInvite(id){
+  var r = await sb.from('duo_combats').delete().eq('id', id).eq('status','pending');
+  if(r.error){ toast('❌ '+r.error.message); return; }
+  toast('Invitation annulée.');
   loadMyCombat();
 }
 async function abandonCombat(id){
+  if(!confirm('Arrêter ce duel ? Votre adversaire verra que vous avez arrêté.')) return;
   var r = await sb.from('duo_combats').update({ status:'finished', abandoned_by:USER.id, finished_at:new Date().toISOString() }).eq('id', id);
   if(r.error){
     // Colonnes abandoned_by/finished_at pas encore migrées (voir
@@ -434,7 +344,7 @@ async function abandonCombat(id){
     r = await sb.from('duo_combats').update({ status:'finished' }).eq('id', id);
   }
   if(r.error){ toast('❌ '+r.error.message); return; }
-  toast('Combat terminé.');
+  toast('Duel arrêté.');
   loadMyCombat();
 }
 
@@ -488,7 +398,7 @@ function pickVisibleCombat(list){
   var active = list.filter(function(c){ return c.status==='pending' || c.status==='active'; })[0];
   if(active) return active;
   var recentlyFinished = list.filter(function(c){
-    return c.status==='finished' && c.finished_at && (Date.now() - new Date(c.finished_at).getTime()) < 60*60*1000;
+    return c.status==='finished' && CS_DEFIS.finEncoreVisible(c);
   })[0];
   return recentlyFinished || null;
 }
@@ -504,6 +414,7 @@ async function expireStalePendingCombats(list){
     var c = list[i];
     if(c.status==='pending' && c.creator_id===USER.id && c.created_at && (now - new Date(c.created_at).getTime()) > INVITE_EXPIRY_MS){
       await sb.from('duo_combats').delete().eq('id', c.id);
+      toast('Votre invitation a expiré (10 minutes). Vous pouvez en créer une nouvelle.');
       continue;
     }
     stillValid.push(c);
@@ -549,23 +460,32 @@ async function loadMyCombat(){
       ? '<div class="empty">Un autre défi (solo ou entraide) est déjà en cours — terminez-le avant d\'en commencer un nouveau.</div>'
       : '';
     pickerZone.style.display = blockedElsewhere ? 'none' : 'block';
-    if(!blockedElsewhere) renderTierTabs();
+    if(!blockedElsewhere){
+      if(MY_PROF.tca){
+        pickerZone.innerHTML = '<div class="card"><p style="font-size:.9rem;line-height:1.5">Les duels mettent les repas en compétition. Pour vous, nous proposons plutôt un <a href="defis.html">défi d\'entraide</a> ou un <a href="defis-solo.html">défi seul</a>, sans chiffres.</p></div>';
+      } else renderTierTabs();
+    }
     return;
   }
   pickerZone.style.display = 'none';
 
-  var tpl = COMBAT_TEMPLATES.filter(function(t){ return t.id===combat.template_id; })[0];
+  var tpl = combatTpl(combat.template_id);
   if(!tpl){ activeZone.innerHTML = ''; return; }
 
   var iAmCreator = combat.creator_id === USER.id;
   var waitingPartner = combat.status === 'pending';
 
   if(waitingPartner){
-    activeZone.innerHTML = '<div class="section-lbl">Mon combat</div><div class="cbt-card">'
+    var expAt = combat.created_at ? new Date(new Date(combat.created_at).getTime() + INVITE_EXPIRY_MS) : null;
+    activeZone.innerHTML = '<div class="section-lbl">Mon duel</div><div class="cbt-card">'
       + '<div class="cbt-hdr"><span class="cbt-title">'+tpl.icon+' '+esc(tpl.label)+'</span><span class="cbt-status pending">En attente</span></div>'
-      + '<div class="cbt-sub">En attente qu\'une personne rejoigne avec le code '+esc(combat.invite_code)+'</div>'
-      + '<button type="button" class="cbt-abandon" onclick="abandonCombat(\''+combat.id+'\')">Annuler ce combat</button>'
+      + '<div class="cbt-sub">'+esc(tpl.sub)+' · '+combat.duration_days+' jours</div>'
+      + (iAmCreator ? '<div class="cbt-code-row"><span class="cbt-code">'+esc(combat.invite_code)+'</span><button type="button" class="btn" style="width:auto;margin:0;padding:10px 14px" data-code="'+esc(combat.invite_code)+'" onclick="copyCode(this.dataset.code)">📋 Copier le code</button></div>'
+          + (expAt ? '<div class="cbt-note">Envoyez ce code à votre adversaire. Valable jusqu\'à '+expAt.toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'})+'. Cette carte se met à jour toute seule quand il rejoint.</div>' : '')
+          + '<button type="button" class="cbt-abandon" onclick="cancelCombatInvite(\''+combat.id+'\')">Annuler l\'invitation</button>' : '')
       + '</div>';
+    clearTimeout(window.__pollCombat);
+    window.__pollCombat = setTimeout(loadMyCombat, 15000);
     return;
   }
 
@@ -580,26 +500,25 @@ async function loadMyCombat(){
   var windowEnd = addDaysStr(start, combat.duration_days-1);
   var end = todayStr() < windowEnd ? todayStr() : windowEnd;
 
-  // Ma progression -- calculée depuis MON SEUL journal (jamais celui de
-  // l'adversaire), synchronisée jour par jour comme les défis à deux.
-  if(end >= start){
-    var myJournalRes = await sb.from('journal')
-      .select('date, repas, aliment, is_ultra_processed')
-      .eq('user_id', USER.id).gte('date', start).lte('date', end);
-    var myDailyPoints = computeCombatDailyPoints(myJournalRes.data||[], tpl, start, Math.min(combat.duration_days, (new Date(end+'T00:00:00')-new Date(start+'T00:00:00'))/86400000+1));
-    var rowsToUpsert = myDailyPoints.map(function(p){ return { combat_id:combat.id, user_id:USER.id, date:p.date, points:p.points }; });
-    if(rowsToUpsert.length) await sb.from('duo_combat_progress').upsert(rowsToUpsert, { onConflict:'combat_id,user_id,date' });
-  }
+  // Mes points : recalculés depuis MON journal (jamais celui de l'autre),
+  // pour tous les jours du duel — et plus jamais une fois le duel terminé.
+  if(combat.status === 'active') await CS_DEFIS.syncCombat(sb, USER.id, combat, MY_PROF);
 
   var progRes = await sb.from('duo_combat_progress').select('*').eq('combat_id', combat.id);
   var rows = progRes.data || [];
-  var myScore = 0, partnerScore = 0, daysPlayed = {};
+  var myScore = 0, partnerScore = 0, myDays = {}, partnerDays = {};
   rows.forEach(function(row){
-    if(row.user_id === USER.id) myScore += row.points; else partnerScore += row.points;
-    if(row.points>0) daysPlayed[row.date]=1;
+    var p = Math.max(0, Math.min(1, Number(row.points) || 0)); // 1 point par jour au maximum
+    if(row.date < start || row.date > windowEnd) return;
+    if(row.user_id === USER.id){ myScore += p; if(p) myDays[row.date]=1; }
+    else { partnerScore += p; if(p) partnerDays[row.date]=1; }
   });
+  var bothDays = Object.keys(myDays).filter(function(d){ return partnerDays[d]; }).length;
 
-  var windowOver = todayStr() > windowEnd;
+  // Le duel se termine 2 jours après son dernier jour : le temps que
+  // chacun note un repas oublié et que ses points soient synchronisés.
+  var windowOver = CS_DEFIS.daysBetween(windowEnd, todayStr()) >= CS_DEFIS.GRACE_DAYS;
+  var provisional = combat.status === 'active' && todayStr() > windowEnd && !windowOver;
   var newStatus = (combat.status === 'active' && windowOver) ? 'finished' : null;
   if(newStatus){
     var finishedNowIso1 = new Date().toISOString();
@@ -626,17 +545,20 @@ async function loadMyCombat(){
     if(!localStorage.getItem(confettiKey)){
       localStorage.setItem(confettiKey,'1');
       justFinished = true;
-      fireConfetti(partnerAbandoned ? ('🎉 '+partnerName+' a abandonné — vous avez gagné !') : '🎉 Combat terminé !');
+      fireConfetti(partnerAbandoned ? ('Bravo d\'avoir continué : '+partnerName+' a arrêté le duel.') : '🎉 Duel terminé, bravo à vous deux !');
     }
   }
 
   var totalPts = myScore + partnerScore;
+  if(combat.status === 'finished') CS_DEFIS.marquerFinVue(combat.id);
   var myPct = totalPts>0 ? Math.round(myScore/totalPts*100) : 50;
   var partnerPct = 100 - myPct;
 
   var msg;
   if(combat.status === 'finished'){
     msg = null;
+  } else if(provisional){
+    msg = 'Dernière ligne droite : les points sont encore provisoires (un repas oublié peut être noté jusqu\'à 2 jours après).';
   } else if(myScore === partnerScore){
     msg = 'Égalité parfaite — le duel reste ouvert 🤝';
   } else if(myScore > partnerScore){
@@ -645,41 +567,49 @@ async function loadMyCombat(){
     msg = esc(partnerName)+' prend une petite avance 🌿';
   }
 
-  var dayDots = '';
-  for(var i=0;i<combat.duration_days;i++){
-    var d = addDaysStr(start, i);
-    dayDots += '<div class="cbt-day-dot'+(daysPlayed[d]?' done':'')+'"></div>';
+  // Deux rangées de cases : les miennes et celles de mon adversaire.
+  function dayRow(daysMap, cls, who){
+    var h = '';
+    for(var i=0;i<combat.duration_days;i++){
+      var d = addDaysStr(start, i), on = !!daysMap[d];
+      h += '<span class="d'+(on?' on':'')+cls+'" role="img" aria-label="'+who+', jour '+(i+1)+' : '+(on?'1 point':'pas de point')+'">'+(on?'✓':'')+'</span>';
+    }
+    return h;
   }
+  var dayDots = '<div class="cbt-days2"><span>Vous</span><div class="row">'+dayRow(myDays,'','Vous')+'</div><span>'+esc(partnerName)+'</span><div class="row">'+dayRow(partnerDays,' p',esc(partnerName))+'</div></div>';
 
   var daysLeft = Math.max(0, Math.round((new Date(windowEnd+'T00:00:00') - new Date(todayStr()+'T00:00:00')) / 86400000));
-  var expiryLbl = combat.status!=='active' ? '' : (daysLeft<=0 ? 'Dernier jour aujourd\'hui' : 'Se termine dans '+daysLeft+' jour'+(daysLeft>1?'s':''));
+  var expiryLbl = combat.status!=='active' ? '' : provisional ? 'Résultat définitif dans '+(CS_DEFIS.GRACE_DAYS - CS_DEFIS.daysBetween(windowEnd, todayStr()))+' jour(s)' : (daysLeft<=0 ? 'Dernier jour aujourd\'hui' : 'Se termine dans '+daysLeft+' jour'+(daysLeft>1?'s':''));
 
   var bodyHtml;
   if(combat.status === 'finished'){
-    var discoveredCount = Object.keys(daysPlayed).length; // approximation positive, jamais un chiffre individuel négatif
-    var endTitle = iAbandoned ? 'Vous avez abandonné ce combat.'
-      : partnerAbandoned ? (esc(partnerName)+' a abandonné le duel — vous avez gagné ! 🎉')
-      : 'Défi terminé — bravo à vous deux d\'avoir participé !';
+    var endTitle = iAbandoned ? 'Vous avez arrêté ce duel.'
+      : partnerAbandoned ? (esc(partnerName)+' a arrêté le duel. Bravo d\'avoir continué !')
+      : 'Duel terminé : bravo à vous deux d\'avoir participé !';
     bodyHtml = '<div class="cbt-end-title">'+endTitle+'</div>'
-      + '<div class="cbt-scores"><span class="me">Vous · '+myScore+' pts</span><span class="partner">'+esc(partnerName)+' · '+partnerScore+' pts</span></div>'
+      + '<div class="cbt-scores"><span class="me">Vous · '+CS_DEFIS.pts(myScore)+'</span><span class="partner">'+esc(partnerName)+' · '+CS_DEFIS.pts(partnerScore)+'</span></div>'
       + '<div class="cbt-end-stats">'
-        + '<div class="cbt-end-stat"><div class="v">'+discoveredCount+'</div><div class="l">jours joués à deux</div></div>'
+        + '<div class="cbt-end-stat"><div class="v">'+bothDays+'</div><div class="l">jours réussis tous les deux</div></div>'
         + '<div class="cbt-end-stat"><div class="v">'+totalPts+'</div><div class="l">réussites cumulées</div></div>'
       + '</div>';
   } else {
     bodyHtml = '<div class="cbt-names"><span class="me">Vous</span><span class="partner">'+esc(partnerName)+'</span></div>'
-      + '<div class="cbt-bar"><div class="cbt-bar-me" style="width:'+myPct+'%"></div><div class="cbt-bar-partner" style="width:'+partnerPct+'%"></div></div>'
-      + '<div class="cbt-scores"><span class="me">'+myScore+' points</span><span class="partner">'+partnerScore+' points</span></div>'
+      + '<div class="cbt-bar'+(totalPts?'':' empty')+'" role="img" aria-label="Vous '+CS_DEFIS.pts(myScore)+', '+esc(partnerName)+' '+CS_DEFIS.pts(partnerScore)+'"><div class="cbt-bar-me" style="width:'+myPct+'%"></div><div class="cbt-bar-partner" style="width:'+partnerPct+'%"></div></div>'
+      + '<div class="cbt-scores"><span class="me">'+CS_DEFIS.pts(myScore)+'</span><span class="partner">'+CS_DEFIS.pts(partnerScore)+'</span></div>'
       + '<div class="cbt-msg">'+msg+'</div>'
       + '<div class="cbt-day-dots">'+dayDots+'</div>'
       + (expiryLbl ? '<div class="cbt-expiry">&#128337; '+expiryLbl+'</div>' : '')
-      + '<button type="button" class="cbt-abandon" onclick="abandonCombat(\''+combat.id+'\')">Abandonner ce combat</button>'
+      + '<button type="button" class="cbt-abandon" onclick="abandonCombat(\''+combat.id+'\')">Arrêter ce duel</button>'
       + renderCombatSimPanel(combat, start);
   }
 
-  activeZone.innerHTML = '<div class="section-lbl">Mon combat</div><div class="cbt-card'+(justFinished?' just-finished':'')+'">'
+  applyModeLock(combat.status !== 'finished');
+  if(combat.status === 'finished'){ pickerZone.style.display = 'block'; if(!MY_PROF.tca) renderTierTabs(); }
+  var acTip = CS_DEFIS.acces(tpl.besoins, MY_PROF);
+  activeZone.innerHTML = '<div class="section-lbl">Mon duel</div><div class="cbt-card'+(justFinished?' just-finished':'')+'">'
     + '<div class="cbt-hdr"><span class="cbt-title">'+tpl.icon+' '+esc(tpl.label)+'</span><span class="cbt-status '+combat.status+(justFinished?' just-fresh':'')+'">'+(combat.status==='active'?'En cours':'Terminé')+'</span></div>'
     + '<div class="cbt-sub">'+esc(tpl.sub)+'</div>'
+    + (acTip.astuces.length && combat.status==='active' ? '<div class="cbt-note">💡 '+esc(acTip.astuces.join(' '))+'</div>' : '')
     + bodyHtml
     + '</div>';
 }
@@ -691,7 +621,7 @@ sb.auth.getSession().then(function(r){
   USER = r.data.session.user;
   sb.from('profiles').select('role').eq('id',USER.id).single().then(function(res){
     if(!res.data || res.data.role !== 'admin'){ window.location.href='dashboard.html'; return; }
-    loadMyCombat();
+    CS_DEFIS.myProfile(sb, USER.id).then(function(p){ MY_PROF = p || {}; loadMyCombat(); });
   });
 });
 </script>
