@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cap Santé — Engagement et défis (admin)</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#13241a">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="admin-ui.css?v=3">
+<style>
+.k4 { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+.kp { display:flex; gap:14px; align-items:center; }
+.kp b { display:block; font-family:'Lora',Georgia,serif; font-size:30px; line-height:34px; }
+.kp span { font-size:13px; color:var(--muted); }
+.coh { display:grid; gap:6px; font-size:12px; align-items:center; }
+.coh .c { height:40px; border-radius:9px; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; }
+.coh .h { color:var(--muted); font-weight:600; text-align:center; }
+.coh .l { color:var(--ink); font-weight:600; line-height:16px; }
+.coh .l small { display:block; color:var(--muted); font-weight:500; }
+.legend { display:flex; gap:12px; flex-wrap:wrap; font-size:12px; color:var(--muted); align-items:center; }
+.legend i { display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:-2px; margin-right:4px; }
+.top { display:flex; flex-direction:column; }
+.top .it { display:flex; gap:12px; align-items:center; padding:10px 0; border-top:1px solid var(--line); }
+.top .it:first-child { border-top:none; }
+.top .it b { display:block; font-size:14px; font-weight:600; }
+.top .it .note { display:block; }
+.top .bar { width:90px; height:10px; border-radius:999px; background:#ece7dd; overflow:hidden; flex-shrink:0; }
+.top .bar i { display:block; height:100%; background:var(--sage); }
+.mealbar { display:flex; flex-direction:column; gap:12px; }
+@media (max-width:1180px){ .k4 { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media (max-width:560px){ .k4 { grid-template-columns:1fr; } .coh .c { height:34px; font-size:12px; } .coh .c small, .coh .h .lg { display:none; } }
+.coh .h .sm { display:none; } @media (max-width:560px){ .coh .h .sm { display:inline; } }
+</style>
+</head>
+<body>
+<div class="adm">
+  <aside id="cs-side"></aside>
+
+  <main>
+    <header class="hd">
+      <div><h1>Engagement et défis</h1><div class="sub">Qui reste, quand, et ce qui donne envie de continuer</div></div>
+    </header>
+    <div id="load-err" hidden></div>
+
+    <section class="k4" id="kpis"><div class="card"><span class="skel">Chargement…</span></div></section>
+
+    <section class="g2">
+      <div class="card" style="display:flex;flex-direction:column;gap:4px">
+        <h2>Personnes actives par semaine</h2>
+        <span class="note">Au moins un repas noté dans la semaine (lundi à dimanche)</span>
+        <div id="weeks"></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:10px">
+        <h2>Qui revient, semaine après semaine</h2>
+        <span class="note">Chaque ligne regroupe les personnes inscrites la même semaine. Une case = la part d’entre elles qui a noté au moins un repas cette semaine-là.</span>
+        <div id="cohorts"></div>
+        <div class="legend"><span><i style="background:#2d4f1c"></i>60 % et plus</span><span><i style="background:#4a7a3a"></i>40 à 59 %</span><span><i style="background:#8fb36b"></i>20 à 39 %</span><span><i style="background:#dfe8d5"></i>moins de 20 %</span></div>
+      </div>
+    </section>
+
+    <section class="g2">
+      <div class="card" style="display:flex;flex-direction:column;gap:4px">
+        <h2>Quand les gens décrochent</h2>
+        <span class="note" id="drop-sub"></span>
+        <div id="drop"></div>
+        <div class="tip" id="drop-tip" hidden></div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;gap:12px">
+        <h2>Ce qui est noté</h2>
+        <span class="note" style="margin-top:-8px" id="meal-sub"></span>
+        <div class="mealbar" id="meals"></div>
+      </div>
+    </section>
+
+    <section class="g3">
+      <div class="card" style="display:flex;flex-direction:column;gap:4px"><h2>Défis</h2><span class="note" id="def-sub">Tous types confondus : seul, à deux et duels</span><div id="def-cols"></div></div>
+      <div class="card" style="display:flex;flex-direction:column;gap:8px"><h2>Les plus choisis</h2><span class="note">Nombre de lancements et part réussie</span><div class="top" id="def-top"></div></div>
+      <div class="card" style="display:flex;flex-direction:column;gap:8px"><h2>En cours maintenant</h2><div class="top" id="def-now"></div></div>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="defis-commun.js?v=1"></script>
+<script src="admin-ui.js?v=3"></script>
+<script>
+CS_ADM.sidebar('engagement');
+var ME = null;
+var SOLO_NOMS = {
+  easy_veg_daily:'Légumes au quotidien', easy_fruit_day:'Le fruit du jour', easy_legumineuse_discover:'Découvrir les légumineuses', easy_wholegrain:'Un choix complet',
+  easy_nuts:'Noix ou graines', easy_color:'Une touche de couleur', easy_add_veg:'Ajouter du végétal', easy_flavor:'Plus de saveur',
+  med_veg_regular:'Légumes réguliers', med_fruit_variety:'Fruits variés', med_legumineuse_duo:'Duo de légumineuses', med_wholegrain_reflex:'Le réflexe complet',
+  med_palette:'Palette végétale', med_nuts_mix:'Mélange croquant', med_protein_sources:'Sources de protéines', med_structured_meal:'Repas structuré', med_homemade:'Cuisiner simplement',
+  hard_complete_plate:'Assiette complète et colorée', hard_rainbow_week:'Arc-en-ciel de la semaine', hard_legumineuse_creative:'Légumineuses créatives', hard_complete_week:'Semaine plus complète',
+  hard_thoughtful_meals:'Des repas pensés', hard_rich_bowl:'Le bol riche en diversité', hard_veg_cooking:'Cuisine végétale', hard_protein_variety:'Protéines en variété',
+  hard_flavor_color:'Saveurs et couleurs', hard_complete_breakfast:'Petit-déjeuner complet'
+};
+function nomDefi(type, id){
+  if(type === 'solo') return SOLO_NOMS[id] || 'Défi seul';
+  if(type === 'duo') return (CS_DEFIS.DUO_TEMPLATES[id] && CS_DEFIS.DUO_TEMPLATES[id].label) || 'Défi à deux';
+  var t = CS_DEFIS.combatTemplate(id); return (t && t.label) || 'Duel';
+}
+var TYPE_LBL = { solo:'Seul', duo:'À deux', combat:'Duel' };
+// Lundi de la semaine d'une date AAAA-MM-JJ.
+function lundi(s){ var d = new Date(s+'T12:00:00'); return addDays(s, -((d.getDay() + 6) % 7)); }
+// Textes des graphiques agrandis quand le graphique s'affiche en petit (téléphone).
+function fz(id){ var e = document.getElementById(id); return e && e.clientWidth && e.clientWidth < 520 ? 1.7 : 1; }
+function pct(a, b){ return b ? Math.round(a / b * 100) : null; }
+function semLbl(s){ var e = addDays(s, 6); return new Date(s+'T12:00:00').toLocaleDateString('fr-BE', { day:'numeric', month: s.slice(5,7) === e.slice(5,7) ? undefined : 'short' }) + '–' + new Date(e+'T12:00:00').toLocaleDateString('fr-BE', { day:'numeric', month:'short' }); }
+
+async function load(){
+  var since = addDays(TODAY, -119);
+  var res = await Promise.all([
+    sb.from('profiles').select('id,prenom,nom,email,role,created_at'),
+    fetchAll(function(){ return sb.from('journal').select('user_id,date,repas').gte('date', since).order('date'); }),
+    fetchAll(function(){ return sb.from('solo_challenges').select('id,user_id,template_id,status,created_at,finished_at'); }),
+    fetchAll(function(){ return sb.from('duo_challenges').select('id,creator_id,partner_id,template_id,status,created_at,finished_at'); }),
+    fetchAll(function(){ return sb.from('duo_combats').select('id,creator_id,partner_id,template_id,status,created_at,finished_at'); })
+  ]);
+  var errs = []; ['profils', 'journaux'].forEach(function(n, i){ if(res[i].error) errs.push(n); });
+  if(errs.length){ var e = document.getElementById('load-err'); e.hidden = false; e.className = 'err'; e.textContent = 'Certaines données n’ont pas pu être lues : '+errs.join(', ')+'.'; }
+  var prof = (res[0].data || []).filter(function(p){ return p.role !== 'admin'; });
+  var byId = {}; prof.forEach(function(p){ byId[p.id] = p; });
+  var J = (res[1].data || []).filter(function(e){ return byId[e.user_id]; });
+  var D = [];
+  [['solo', res[2]], ['duo', res[3]], ['combat', res[4]]].forEach(function(x){ if(!x[1].error) (x[1].data || []).forEach(function(c){ c._t = x[0]; D.push(c); }); });
+  var defErr = res[2].error && res[3].error && res[4].error;
+  // Si toutes les lignes lues concernent l'admin, la base ne lui montre que ses propres défis.
+  var partiel = !defErr && D.every(function(c){ return c.user_id === ME || c.creator_id === ME || c.partner_id === ME; });
+
+  var days = {}; J.forEach(function(e){ (days[e.user_id] = days[e.user_id] || {})[e.date] = 1; });
+  renderKpis(prof, days, J, D);
+  renderWeeks(days);
+  renderCohorts(prof, days);
+  renderDrop(prof, days);
+  REDRAW = function(){ renderWeeks(days); renderDrop(prof, days); };
+  renderMeals(J);
+  renderDefis(D, byId, defErr, partiel);
+}
+
+function actifEntre(days, uid, a, b){ var d = days[uid]; if(!d) return false; for(var x = a; x <= b; x = addDays(x, 1)) if(d[x]) return true; return false; }
+function inscrit(p){ return p.created_at ? ymd(new Date(p.created_at)) : null; }
+
+function renderKpis(prof, days, J, D){
+  var c7 = 0, a7 = 0, c30 = 0, a30 = 0;
+  prof.forEach(function(p){
+    var s = inscrit(p); if(!s) return; var age = daysBetween(s, TODAY);
+    if(age >= 14 && age <= 119){ c7++; if(actifEntre(days, p.id, addDays(s, 7), addDays(s, 13))) a7++; }
+    if(age >= 37 && age <= 119){ c30++; if(actifEntre(days, p.id, addDays(s, 30), addDays(s, 36))) a30++; }
+  });
+  var from = addDays(TODAY, -6), actifs = {}, n = 0;
+  Object.keys(days).forEach(function(uid){ var k = 0; Object.keys(days[uid]).forEach(function(d){ if(d >= from) k++; }); if(k){ actifs[uid] = k; n += k; } });
+  var na = Object.keys(actifs).length;
+  var mois = TODAY.slice(0, 7);
+  var sommets = D.filter(function(c){ return (c.status === 'succeeded' || (c._t === 'combat' && c.status === 'finished')) && (c.finished_at || c.created_at || '').slice(0, 7) === mois; }).length;
+  var K = [
+    [COL.green, pct(a7, c7) === null ? '—' : pct(a7, c7)+' %', 'encore actifs après 7 jours', c7 ? a7+' sur '+c7+' inscrits depuis 2 semaines à 4 mois' : 'pas encore assez d’inscrits'],
+    [COL.blue, pct(a30, c30) === null ? '—' : pct(a30, c30)+' %', 'encore actifs après 30 jours', c30 ? a30+' sur '+c30+' inscrits depuis 5 semaines à 4 mois' : 'pas encore assez de recul'],
+    [COL.orange, na ? fmtKg(n / na, 1)+' sur 7' : '—', 'jours notés par semaine', na ? 'chez les '+na+' personne'+plural(na, '', 's')+' active'+plural(na, '', 's')+' ces 7 jours' : 'personne cette semaine'],
+    [COL.violet, String(sommets), 'sommets gagnés ce mois-ci', 'défis réussis et duels terminés']
+  ];
+  document.getElementById('kpis').innerHTML = K.map(function(k){ return '<div class="card kp">'+cube(k[0])+'<div><b>'+esc(k[1])+'</b><span style="display:block;color:var(--ink);font-weight:600">'+esc(k[2])+'</span><span>'+esc(k[3])+'</span></div></div>'; }).join('');
+}
+
+function renderWeeks(days){
+  var cur = lundi(TODAY), items = [];
+  for(var w = 7; w >= 0; w--){
+    var a = addDays(cur, -7 * w), b = addDays(a, 6), n = 0;
+    Object.keys(days).forEach(function(uid){ for(var x = a; x <= b; x = addDays(x, 1)) if(days[uid][x]){ n++; break; } });
+    var court = fz('weeks') > 1;
+    items.push({ lbl: w === 0 ? 'en cours' : court ? Number(a.slice(8))+'/'+Number(a.slice(5, 7)) : new Date(a+'T12:00:00').toLocaleDateString('fr-BE', { day:'numeric', month:'short' }), v:n, col: w === 0 ? COL.orange : COL.green });
+  }
+  var m = Math.max(1, Math.max.apply(null, items.map(function(i){ return i.v; })));
+  document.getElementById('weeks').innerHTML = columns(items, 130 / m, { gap:64, w:28, cx0:34, vb:'0 -140 560 '+(fz('weeks') > 1 ? 310 : 290), h:260, fs:15 * fz('weeks'), ls:11 * Math.min(1.45, fz('weeks')),
+    aria:'Personnes actives par semaine : '+items.map(function(i){ return i.v+' semaine du '+i.lbl; }).join(', ') });
+}
+
+function renderCohorts(prof, days){
+  var cur = lundi(TODAY), rows = [], NW = 6;
+  for(var w = NW - 1; w >= 0; w--){
+    var c = addDays(cur, -7 * w), mem = prof.filter(function(p){ var s = inscrit(p); return s && s >= c && s <= addDays(c, 6); });
+    var cells = [];
+    for(var k = 0; k < NW; k++){
+      var a = addDays(c, 7 * k);
+      if(a > TODAY){ cells.push(null); continue; }
+      var b = addDays(a, 6), n = mem.filter(function(p){ return actifEntre(days, p.id, a, b); }).length;
+      cells.push(mem.length ? Math.round(n / mem.length * 100) : -1);
+    }
+    rows.push({ c:c, n:mem.length, cells:cells });
+  }
+  var col = function(v){ return v >= 60 ? ['#2d4f1c', '#fff', '#1c3311'] : v >= 40 ? ['#4a7a3a', '#fff', '#2d4f1c'] : v >= 20 ? ['#8fb36b', '#1a1916', '#4a7a3a'] : ['#dfe8d5', '#1a1916', '#c3d7ad']; };
+  var html = '<div class="coh" style="grid-template-columns:minmax(92px,1.3fr) repeat('+NW+',minmax(0,1fr))"><span></span>';
+  for(var k = 0; k < NW; k++) html += '<span class="h" aria-label="Semaine '+(k + 1)+'"><span class="lg">Sem.&nbsp;</span><span class="sm">S</span>'+(k + 1)+'</span>';
+  rows.forEach(function(r){
+    html += '<span class="l">'+esc(semLbl(r.c))+'<small>'+r.n+' inscrit'+plural(r.n, '', 's')+'</small></span>';
+    r.cells.forEach(function(v){
+      if(v === null) html += '<span class="c" style="border:1px dashed var(--line2)" aria-label="pas encore"></span>';
+      else if(v < 0) html += '<span class="c" style="background:var(--sunken);color:var(--muted)">—</span>';
+      else { var cc = col(v); html += '<span class="c" style="background:'+cc[0]+';color:'+cc[1]+';box-shadow:inset 0 -4px 0 '+cc[2]+'" aria-label="'+v+' %">'+v+'<small>&nbsp;%</small></span>'; }
+    });
+  });
+  document.getElementById('cohorts').innerHTML = html + '</div>';
+}
+
+function renderDrop(prof, days){
+  // Personnes sans aucun repas noté depuis 10 jours : à quel moment de leur parcours se sont-elles arrêtées ?
+  var B = [['Jamais noté', 0, COL.red, 'Jamais', 'rien noté'], ['Dès le 1er jour', 0, COL.orange, 'Jour 1', ''], ['1re semaine', 0, COL.gold, 'Sem. 1', ''], ['2e semaine', 0, COL.blue, 'Sem. 2', ''], ['Sem. 3 à 4', 0, COL.violet, 'Sem. 3–4', ''], ['Après 1 mois', 0, COL.green, '1 mois +', '']];
+  var tot = 0;
+  prof.forEach(function(p){
+    var s = inscrit(p); if(!s || daysBetween(s, TODAY) < 10) return;
+    var l = days[p.id] ? Object.keys(days[p.id]).sort() : [], last = l[l.length-1];
+    if(last && daysBetween(last, TODAY) < 10) return;
+    if(!last){ if(daysBetween(s, TODAY) <= 119){ B[0][1]++; tot++; } return; }
+    var x = Math.max(0, daysBetween(s, last)); tot++;
+    B[x <= 1 ? 1 : x <= 7 ? 2 : x <= 14 ? 3 : x <= 30 ? 4 : 5][1]++;
+  });
+  document.getElementById('drop-sub').textContent = tot ? tot+' personne'+plural(tot, '', 's')+' sans repas noté depuis 10 jours ou plus, selon le moment où elles se sont arrêtées' : 'Personne n’a décroché ces derniers mois.';
+  if(!tot){ document.getElementById('drop').innerHTML = '<div class="tip" style="margin-top:12px">Personne n’est resté 10 jours ou plus sans noter de repas. Ce graphique se remplira dès que des personnes décrocheront.</div>'; document.getElementById('drop-tip').hidden = true; return; }
+  var m = Math.max.apply(null, B.map(function(b){ return b[1]; }));
+  document.getElementById('drop').innerHTML = columns(B.map(function(b){ return { lbl:b[3], v:b[1], col:b[2], sub: fz('drop') > 1 ? '' : b[4] }; }), 120 / Math.max(1, m), { gap:84, w:28, cx0:40, vb:'0 -130 560 '+(fz('drop') > 1 ? 300 : 280), h:250, fs:15 * fz('drop'), ls:11 * Math.min(1.5, fz('drop')),
+    aria:'Décrochage : '+B.map(function(b){ return b[1]+' '+b[0].toLowerCase(); }).join(', ') });
+  var tops = B.slice().sort(function(a, b){ return b[1] - a[1]; })[0];
+  var t = document.getElementById('drop-tip'); t.hidden = false;
+  t.textContent = tops[0] === 'Jamais noté' ? 'Le plus grand groupe s’inscrit sans jamais noter de repas : un message de bienvenue avec un premier pas très simple peut aider.'
+    : tops[0] === 'Dès le 1er jour' || tops[0] === '1re semaine' ? 'Le décrochage se fait surtout au début : les premiers jours sont ceux où un petit coup de pouce compte le plus.'
+    : 'Le décrochage arrive plutôt après quelques semaines : un défi ou un bilan peut relancer l’envie.';
+}
+
+function renderMeals(J){
+  var ud = {}; J.filter(function(e){ return e.date >= addDays(TODAY, -27); }).forEach(function(e){ var k = e.user_id+'|'+e.date; (ud[k] = ud[k] || {})[e.repas] = 1; });
+  var n = Object.keys(ud).length;
+  document.getElementById('meal-sub').textContent = n ? 'Sur les '+n+' journées notées ces 4 dernières semaines, part de celles qui contiennent…' : 'Aucune journée notée ces 4 dernières semaines.';
+  if(!n){ document.getElementById('meals').innerHTML = ''; return; }
+  document.getElementById('meals').innerHTML = REPAS_ORDRE.map(function(k){
+    var c = Object.keys(ud).filter(function(x){ return ud[x][k]; }).length, p = Math.round(c / n * 100);
+    return '<div class="gauge"><div class="row"><span style="font-weight:600">'+esc(REPAS[k])+'</span><span>'+p+' %</span></div><div class="track"><div class="fill" style="width:'+p+'%"></div></div></div>';
+  }).join('') + '<span class="note">Un repas souvent absent n’est pas forcément sauté : il peut simplement ne pas être noté.</span>';
+}
+
+function renderDefis(D, byId, err, partiel){
+  var sub = document.getElementById('def-sub');
+  if(err){ sub.textContent = 'Les défis n’ont pas pu être lus.'; return; }
+  if(partiel) sub.textContent = 'Seuls vos propres défis sont visibles : lancez le SQL « lecture admin des défis » dans Supabase.';
+  var st = { cours:0, ok:0, ko:0, stop:0 };
+  D.forEach(function(c){
+    if(c.status === 'active' || c.status === 'pending') st.cours++;
+    else if(c.status === 'succeeded' || c.status === 'finished') st.ok++;
+    else if(c.status === 'failed') st.ko++;
+    else st.stop++;
+  });
+  var it = [{ lbl:'En cours', v:st.cours, col:COL.orange }, { lbl:'Réussis', v:st.ok, col:COL.green, sub:'ou terminés' }, { lbl:'Non atteints', v:st.ko, col:COL.gold }, { lbl:'Arrêtés', v:st.stop, col:COL.red }];
+  var m = Math.max(1, Math.max.apply(null, it.map(function(i){ return i.v; })));
+  document.getElementById('def-cols').innerHTML = columns(it, 110 / m, { gap:76, w:26, cx0:36, vb:'0 -120 360 270', h:230, fs:15, ls:11, aria:'Défis : '+it.map(function(i){ return i.v+' '+i.lbl.toLowerCase(); }).join(', ') });
+
+  var g = {};
+  D.filter(function(c){ return c.status !== 'pending' && c.status !== 'cancelled'; }).forEach(function(c){
+    var k = c._t+'|'+c.template_id, x = g[k] = g[k] || { t:c._t, id:c.template_id, n:0, ok:0, fini:0 };
+    x.n++; if(c.status === 'succeeded' || c.status === 'finished') x.ok++; if(c.status !== 'active') x.fini++;
+  });
+  var top = Object.keys(g).map(function(k){ return g[k]; }).sort(function(a, b){ return b.n - a.n; }).slice(0, 5);
+  document.getElementById('def-top').innerHTML = top.length ? top.map(function(x){
+    var r = x.fini ? Math.round(x.ok / x.fini * 100) : null;
+    return '<div class="it"><span style="flex:1;min-width:0"><b>'+esc(nomDefi(x.t, x.id))+'</b><span class="note">'+esc(TYPE_LBL[x.t])+' · lancé '+x.n+' fois'+(r === null ? ' · aucun terminé' : ' · '+r+' % réussis')+'</span></span><span class="bar" aria-hidden="true"><i style="width:'+(r || 0)+'%"></i></span></div>';
+  }).join('') : '<div class="empty">Aucun défi lancé pour l’instant.</div>';
+
+  var nom = function(id){ return id ? (byId[id] ? nomCourt(byId[id]) : id === ME ? 'Vous' : 'quelqu’un') : ''; };
+  var now = D.filter(function(c){ return c.status === 'active'; }).sort(function(a, b){ return (b.created_at || '') < (a.created_at || '') ? -1 : 1; }).slice(0, 8);
+  document.getElementById('def-now').innerHTML = now.length ? now.map(function(c){
+    var qui = c._t === 'solo' ? nom(c.user_id) : nom(c.creator_id)+' et '+nom(c.partner_id);
+    var pid = c._t === 'solo' ? c.user_id : c.creator_id;
+    return '<div class="it">'+cube(c._t === 'combat' ? COL.violet : c._t === 'duo' ? COL.orange : COL.green)+'<span style="flex:1;min-width:0"><b>'+esc(qui)+'</b><span class="note">'+esc(TYPE_LBL[c._t]+' · '+nomDefi(c._t, c.template_id))+(c.created_at ? ' · lancé '+esc(ilYa(ymd(new Date(c.created_at)))) : '')+'</span></span>'
+      + (byId[pid] ? '<a href="admin-patient.html?id='+encodeURIComponent(pid)+'" aria-label="Fiche de '+esc(nomCourt(byId[pid]))+'" style="font-size:13px">Fiche</a>' : '')+'</div>';
+  }).join('') : '<div class="empty">Aucun défi en cours.</div>';
+}
+
+var REDRAW = null, RZ = null;
+CS_ADM.gate().then(function(me){ if(!me) return; ME = me.uid; load(); CS_ADM.badges(); });
+// Redessine les graphiques à la bonne taille de texte si la fenêtre change.
+window.addEventListener('resize', function(){ clearTimeout(RZ); RZ = setTimeout(function(){ if(REDRAW) REDRAW(); }, 200); });
+</script>
+</body>
+</html>
