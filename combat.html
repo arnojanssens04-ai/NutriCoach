@@ -142,38 +142,25 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--text); color:#fff; padding:11px 20px; border-radius:10px; font-size:.85rem; opacity:0; pointer-events:none; transition:all .3s; z-index:999; }
 .toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
+<link rel="stylesheet" href="defis-ui.css?v=1">
 </head>
 <body>
 
-<header class="topbar">
-  <div class="t-logo">Cap<span>Santé</span></div>
-  <a href="defis.html" class="t-back" id="t-back-link">&larr; Défis</a>
-</header>
+<div id="cs-top"></div>
 
 <div class="wrap">
-  <div class="mode-switch" id="mode-switch">
-    <a href="defis-solo.html" class="mode-card" id="mode-link-solo"><span class="mode-ico">🌱</span><span class="mode-lbl">Défi seul</span><span class="mode-sub">Votre objectif</span></a>
-    <a href="defis.html" class="mode-card" id="mode-link-entraide"><span class="mode-ico">🤝</span><span class="mode-lbl">Défi entraide</span><span class="mode-sub">À deux, ensemble</span></a>
-    <div class="mode-card active"><span class="mode-ico">⚔️</span><span class="mode-lbl">Duel</span><span class="mode-sub">Jeu amical à deux</span></div>
-  </div>
-  <p class="mode-locked-note" id="mode-locked-note" style="display:none">🔒 Combat en cours — terminez-le pour explorer les autres modes.</p>
-
-  <div class="hero">
-    <h1>&#127918; Combat amical</h1>
-    <p>Un jeu privé et rapide entre vous deux — jamais un classement public, jamais un jugement.</p>
-    <div class="hero-rules">
-      &#127918; Durée : 3, 5 ou 7 jours maximum · Seuls les jours validés comptent · Aucun objectif lié aux calories, au poids ou à l'eau · Les deux personnes peuvent abandonner sans pénalité · Pas de classement public · Le résultat est une célébration, jamais un jugement.
-    </div>
-  </div>
-
   <div id="active-zone"></div>
-  <div id="picker-zone"></div>
+  <div id="cs-nav"></div>
+  <p class="mode-locked-note" id="mode-locked-note" hidden></p>
+  <div id="picker-zone" style="display:flex;flex-direction:column;gap:12px"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="defis-commun.js?v=1"></script>
+<script src="qrcode.js"></script>
+<script src="defis-ui.js?v=1"></script>
 <script>
 var SURL = 'https://ojzjihzsycsfkcsjptrm.supabase.co';
 var SKEY = 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl';
@@ -199,47 +186,37 @@ function combatTpl(id){ return CS_DEFIS.combatTemplate(id); }
 
 function renderTierTabs(){
   var root = document.getElementById('picker-zone');
-  var tabsHtml = '<div class="tier-tabs">' + Object.keys(TIER_META).map(function(t){
-    var tm = TIER_META[t];
-    return '<button type="button" class="tier-tab'+(t===selectedTier?' on':'')+'" aria-pressed="'+(t===selectedTier)+'" onclick="selectTier(\''+t+'\')"><span class="ico" aria-hidden="true">'+tm.icon+'</span><span class="lbl">'+tm.label+'</span></button>';
-  }).join('') + '</div>';
-  root.innerHTML = '<div class="section-lbl">Créer un combat</div><div class="card">'
-    + tabsHtml + '<div id="tpl-list"></div>'
-    + '<div class="duration-row" id="duration-row">' + [3,5,7].map(function(n){
-        return '<button type="button" class="duration-opt'+(n===selectedDuration?' on':'')+'" aria-pressed="'+(n===selectedDuration)+'" onclick="selectDuration('+n+')">'+n+' jours</button>';
-      }).join('') + '</div>'
-    + '<button class="btn" id="create-btn" onclick="createCombat()" disabled>Créer et obtenir mon code</button>'
-    + '<div class="code-box" id="new-code-box" style="display:none"><div class="code-val" id="new-code-val"></div><div class="code-hint">Envoyez ce code à la personne que vous défiez — valable 10 minutes.</div></div>'
-    + '</div>'
-    + '<div class="section-lbl">Rejoindre un combat</div>'
-    + '<div class="card"><p style="font-size:.82rem;color:var(--text2)">Vous avez reçu un code ? Entrez-le ici.</p>'
-    + '<div class="join-row"><input type="text" id="join-code-input" placeholder="CODE" maxlength="16" aria-label="Code reçu" autocapitalize="characters" autocomplete="off" spellcheck="false" oninput="this.value=CS_DEFIS.cleanCode(this.value).slice(0,6)"><button class="btn" style="width:auto;margin:0;padding:11px 18px" onclick="joinCombat()">Rejoindre</button></div></div>';
+  root.innerHTML = '<div class="cs-list-hd"><h2 class="cs-h2">Un duel amical</h2><span class="cs-sub" id="tpl-count"></span></div>'
+    + CS_UI.pills(Object.keys(TIER_META).map(function(t){ return [t, TIER_META[t].label]; }), selectedTier, 'selectTier')
+    + '<div id="tpl-list"></div>'
+    + '<div class="cs-dur" id="duration-row" role="group" aria-label="Durée du duel"><span>Durée :</span><div class="cs-pills">' + [3,5,7].map(function(n){
+        return '<button type="button" class="duration-opt" aria-pressed="'+(n===selectedDuration)+'" onclick="selectDuration('+n+')">'+n+' jours</button>';
+      }).join('') + '</div></div>'
+    + CS_UI.joinCard('joinCombat', 'duel');
   renderTemplateList();
 }
-function selectTier(t){ selectedTier=t; selectedTpl=null; renderTierTabs(); }
+function selectTier(t){ selectedTier=t; selectedTpl=null; CS_UI.ctaBar(false); renderTierTabs(); }
 function selectDuration(n){
   selectedDuration=n;
-  document.querySelectorAll('.duration-opt').forEach(function(el){ var on = el.textContent.indexOf(String(n))===0; el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); });
+  document.querySelectorAll('.duration-opt').forEach(function(el){ el.setAttribute('aria-pressed', el.textContent.indexOf(String(n))===0 ? 'true' : 'false'); });
+  if(selectedTpl) selectTpl(selectedTpl);
 }
 function renderTemplateList(){
   var root = document.getElementById('tpl-list');
   var list = COMBAT_TEMPLATES.filter(function(t){ return t.tier===selectedTier; });
-  root.innerHTML = list.map(function(t){
+  var cards = list.map(function(t){
     var ac = CS_DEFIS.acces(t.besoins, MY_PROF);
-    var off = ac.statut === 'exclu';
-    return '<button type="button" class="tpl-opt'+(off?' is-off':'')+'" id="tpl-'+t.id+'"'+(off?' aria-disabled="true"':' onclick="selectTpl(\''+t.id+'\')"')+'>'
-      + '<div class="tpl-opt-icon" aria-hidden="true">'+t.icon+'</div>'
-      + '<div><div class="tpl-opt-lbl">'+esc(t.label)+'</div><div class="tpl-opt-sub">'+esc(t.sub)+'</div>'
-      + (off ? '<div class="tpl-opt-why">Pas proposé pour vous : '+esc(ac.raison)+'</div>' : '')
-      + (ac.astuces.length ? '<div class="tpl-opt-tip">💡 '+esc(ac.astuces.join(' '))+'</div>' : '')
-      + '</div></button>';
-  }).join('');
+    return { id:t.id, tpl:t, label:t.label, sub:t.sub.replace(/1 point/g, 'Une étape'), tier:t.tier, duree:'3, 5 ou 7 jours', statut:ac.statut, raison:ac.raison, astuces:ac.astuces, pick:'selectTpl' };
+  });
+  root.innerHTML = CS_UI.tplList(cards);
+  var k = cards.filter(function(c){ return c.statut !== 'exclu'; }).length;
+  document.getElementById('tpl-count').textContent = k+' duel'+(k>1?'s':'');
 }
 function selectTpl(id){
   selectedTpl = id;
-  document.querySelectorAll('.tpl-opt').forEach(function(el){ el.classList.remove('on'); });
-  document.getElementById('tpl-'+id).classList.add('on');
-  document.getElementById('create-btn').disabled = false;
+  CS_UI.markSelected(id);
+  var t = combatTpl(id);
+  CS_UI.ctaBar(true, 'Duel · '+selectedDuration+' jours', t ? t.label : '', 'Défier', 'createCombat()');
 }
 
 // ── Outils de test (admin) -- réutilise duo_combat_progress, la vraie
@@ -285,6 +262,9 @@ async function createCombat(){
     template_id: selectedTpl, creator_id: USER.id, invite_code: code, status:'pending', duration_days: selectedDuration
   }).select().single();
   if(r.error){ toast('❌ '+r.error.message); return; }
+  selectedTpl = null;
+  CS_UI.ctaBar(false);
+  window.scrollTo(0, 0);
   loadMyCombat();
 }
 function copyCode(code){
@@ -356,7 +336,7 @@ function fireConfetti(msg){
   canvas.width = window.innerWidth; canvas.height = window.innerHeight;
   document.body.appendChild(canvas);
   var ctx = canvas.getContext('2d');
-  var colors = ['#477A45','#F4B942','#7667D8','#20251F'];
+  var colors = ['#4a7a3a', '#e8935a', '#9b82c9', '#e0b04f'];
   var particles = [];
   for(var i=0;i<70;i++){
     particles.push({ x:Math.random()*canvas.width, y:-20-Math.random()*canvas.height*0.4, w:5+Math.random()*5, h:8+Math.random()*6,
@@ -377,14 +357,9 @@ function fireConfetti(msg){
 // non-cliquable, "active"). Même logique dupliquée sur
 // defis.html/defis-solo.html.
 function applyModeLock(locked){
-  var solo = document.getElementById('mode-link-solo');
-  var entraide = document.getElementById('mode-link-entraide');
-  var note = document.getElementById('mode-locked-note');
-  var back = document.getElementById('t-back-link');
-  if(solo) solo.style.display = locked ? 'none' : '';
-  if(entraide) entraide.style.display = locked ? 'none' : '';
-  if(note) note.style.display = locked ? 'block' : 'none';
-  if(back){ back.href = locked ? 'dashboard.html' : 'defis.html'; back.innerHTML = locked ? '&larr; Profil' : '&larr; D&#233;fis'; }
+  var nav = document.getElementById('cs-nav');
+  if(nav) nav.style.display = locked ? 'none' : '';
+  if(locked) CS_UI.ctaBar(false);
 }
 
 // Un combat "finished" (abandon ou fin naturelle) doit rester visible
@@ -448,48 +423,56 @@ async function hasActiveChallengeInOtherModes(){
 async function loadMyCombat(){
   var activeZone = document.getElementById('active-zone');
   var pickerZone = document.getElementById('picker-zone');
+  var top = document.getElementById('cs-top');
   var r = await sb.from('duo_combats').select('*').or('creator_id.eq.'+USER.id+',partner_id.eq.'+USER.id).order('created_at',{ascending:false}).limit(5);
   if(r.error){ activeZone.innerHTML = '<div class="empty">Erreur de chargement</div>'; return; }
   var combatList = await expireStalePendingCombats(r.data || []);
   var combat = pickVisibleCombat(combatList);
   applyModeLock(!!combat && combat.status !== 'finished');
 
+  function showPicker(){
+    var blocked = arguments[0];
+    pickerZone.style.display = blocked ? 'none' : 'flex';
+    if(blocked) return;
+    if(MY_PROF.tca){
+      pickerZone.innerHTML = '<div class="cs-card"><b style="font-size:15px">Les duels ne sont pas proposés pour vous</b><span class="cs-note" id="tca-msg">Les duels mettent les repas en compétition. Pour vous, nous proposons plutôt un défi d’entraide ou un défi seul, sans chiffres.</span>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="cs-btn" href="defis.html">Défi à deux</a><a class="cs-btn light" href="defis-solo.html">Défi seul</a></div></div>';
+    } else renderTierTabs();
+  }
+
   if(!combat){
+    top.innerHTML = CS_UI.pageHeader('Défis', 'Avancer à son rythme, seul ou à deux', 'dashboard.html', 'Retour au profil');
     var blockedElsewhere = await hasActiveChallengeInOtherModes();
     activeZone.innerHTML = blockedElsewhere
-      ? '<div class="empty">Un autre défi (solo ou entraide) est déjà en cours — terminez-le avant d\'en commencer un nouveau.</div>'
+      ? '<div class="cs-card"><b style="font-size:15px">Un autre défi est déjà en cours</b><span class="cs-note">Un seul défi à la fois : retrouvez-le dans « Seul » ou « À deux », et terminez-le avant d’en commencer un nouveau.</span></div>'
       : '';
-    pickerZone.style.display = blockedElsewhere ? 'none' : 'block';
-    if(!blockedElsewhere){
-      if(MY_PROF.tca){
-        pickerZone.innerHTML = '<div class="card"><p style="font-size:.9rem;line-height:1.5">Les duels mettent les repas en compétition. Pour vous, nous proposons plutôt un <a href="defis.html">défi d\'entraide</a> ou un <a href="defis-solo.html">défi seul</a>, sans chiffres.</p></div>';
-      } else renderTierTabs();
-    }
+    showPicker(blockedElsewhere);
     return;
   }
   pickerZone.style.display = 'none';
 
   var tpl = combatTpl(combat.template_id);
   if(!tpl){ activeZone.innerHTML = ''; return; }
-
+  var illKey = CS_UI.illKey(tpl);
   var iAmCreator = combat.creator_id === USER.id;
   var waitingPartner = combat.status === 'pending';
+  var n = combat.duration_days || 5;
 
   if(waitingPartner){
-    var expAt = combat.created_at ? new Date(new Date(combat.created_at).getTime() + INVITE_EXPIRY_MS) : null;
-    activeZone.innerHTML = '<div class="section-lbl">Mon duel</div><div class="cbt-card">'
-      + '<div class="cbt-hdr"><span class="cbt-title">'+tpl.icon+' '+esc(tpl.label)+'</span><span class="cbt-status pending">En attente</span></div>'
-      + '<div class="cbt-sub">'+esc(tpl.sub)+' · '+combat.duration_days+' jours</div>'
-      + (iAmCreator ? '<div class="cbt-code-row"><span class="cbt-code">'+esc(combat.invite_code)+'</span><button type="button" class="btn" style="width:auto;margin:0;padding:10px 14px" data-code="'+esc(combat.invite_code)+'" onclick="copyCode(this.dataset.code)">📋 Copier le code</button></div>'
-          + (expAt ? '<div class="cbt-note">Envoyez ce code à votre adversaire. Valable jusqu\'à '+expAt.toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'})+'. Cette carte se met à jour toute seule quand il rejoint.</div>' : '')
-          + '<button type="button" class="cbt-abandon" onclick="cancelCombatInvite(\''+combat.id+'\')">Annuler l\'invitation</button>' : '')
+    var expAt = combat.created_at ? new Date(combat.created_at).getTime() + INVITE_EXPIRY_MS : null;
+    var wsteps = []; for(var w=0;w<n;w++) wsteps.push({ label: w===n-1 ? 'Jour '+n : '', state:'future' });
+    top.innerHTML = CS_UI.hero({ title: iAmCreator ? 'Défiez votre binôme' : 'Duel en attente', sub:'Un duel amical, sans perdant', back:'dashboard.html', backLabel:'Retour au profil', steps:wsteps, who:'wait', at:0 });
+    activeZone.innerHTML = '<div class="chal-card cs-chal"><span class="cbt-status cs-sr">En attente</span>'
+      + '<div class="cs-card" style="flex-direction:row;align-items:center;padding:12px">'+CS_UI.tile(illKey, 52)
+      + '<span style="display:flex;flex-direction:column;gap:2px"><span class="cs-note">Duel</span><b style="font-size:15px">'+esc(tpl.label)+'</b><span class="cs-note">'+esc(tpl.sub)+' · '+n+' jours</span></span></div>'
+      + (iAmCreator ? CS_UI.inviteCard({ code:combat.invite_code, expiresAt:expAt, label:tpl.label, kind:'duel', cancel:'cancelCombatInvite(\''+combat.id+'\')' }) : '<div class="cs-card"><span class="cs-note">En attente de votre adversaire.</span></div>')
       + '</div>';
     clearTimeout(window.__pollCombat);
     window.__pollCombat = setTimeout(loadMyCombat, 15000);
     return;
   }
 
-  var partnerName = 'votre adversaire';
+  var partnerName = 'votre binôme';
   var ids = [combat.creator_id, combat.partner_id];
   var profRes = await sb.from('profiles').select('id, prenom').in('id', ids);
   var byId = {};
@@ -497,8 +480,7 @@ async function loadMyCombat(){
   partnerName = iAmCreator ? (byId[combat.partner_id]||partnerName) : (byId[combat.creator_id]||partnerName);
 
   var start = combat.start_date || todayStr();
-  var windowEnd = addDaysStr(start, combat.duration_days-1);
-  var end = todayStr() < windowEnd ? todayStr() : windowEnd;
+  var windowEnd = addDaysStr(start, n-1);
 
   // Mes points : recalculés depuis MON journal (jamais celui de l'autre),
   // pour tous les jours du duel — et plus jamais une fois le duel terminé.
@@ -506,12 +488,12 @@ async function loadMyCombat(){
 
   var progRes = await sb.from('duo_combat_progress').select('*').eq('combat_id', combat.id);
   var rows = progRes.data || [];
-  var myScore = 0, partnerScore = 0, myDays = {}, partnerDays = {};
+  var myScore = 0, partnerScore = 0, myDays = {}, partnerDays = {}, partnerKnown = {};
   rows.forEach(function(row){
     var p = Math.max(0, Math.min(1, Number(row.points) || 0)); // 1 point par jour au maximum
     if(row.date < start || row.date > windowEnd) return;
     if(row.user_id === USER.id){ myScore += p; if(p) myDays[row.date]=1; }
-    else { partnerScore += p; if(p) partnerDays[row.date]=1; }
+    else { partnerScore += p; if(p) partnerDays[row.date]=1; partnerKnown[row.date]=1; }
   });
   var bothDays = Object.keys(myDays).filter(function(d){ return partnerDays[d]; }).length;
 
@@ -532,10 +514,6 @@ async function loadMyCombat(){
     combat.status = newStatus;
   }
 
-  // Un abandon n'est pas une fin "neutre" comme l'expiration du temps --
-  // si c'est le partenaire qui a abandonné, l'autre a gagné par forfait et
-  // le mérite de le savoir clairement (et de la fête qui va avec). Si
-  // c'est MOI qui ai abandonné, pas de confettis ni de célébration.
   var iAbandoned = !!(combat.abandoned_by && combat.abandoned_by === USER.id);
   var partnerAbandoned = !!(combat.abandoned_by && combat.abandoned_by !== USER.id);
 
@@ -548,70 +526,65 @@ async function loadMyCombat(){
       fireConfetti(partnerAbandoned ? ('Bravo d\'avoir continué : '+partnerName+' a arrêté le duel.') : '🎉 Duel terminé, bravo à vous deux !');
     }
   }
-
-  var totalPts = myScore + partnerScore;
   if(combat.status === 'finished') CS_DEFIS.marquerFinVue(combat.id);
-  var myPct = totalPts>0 ? Math.round(myScore/totalPts*100) : 50;
-  var partnerPct = 100 - myPct;
+  var totalPts = myScore + partnerScore;
+  var dayIdx = Math.max(0, Math.min(n-1, CS_DEFIS.daysBetween(start, todayStr())));
+  var scoresTxt = 'Vous · '+CS_DEFIS.pts(myScore)+' · '+partnerName+' · '+CS_DEFIS.pts(partnerScore);
+  var etapes = function(x){ return x+' étape'+(x>1?'s':''); };
+  var html;
 
-  var msg;
-  if(combat.status === 'finished'){
-    msg = null;
-  } else if(provisional){
-    msg = 'Dernière ligne droite : les points sont encore provisoires (un repas oublié peut être noté jusqu\'à 2 jours après).';
-  } else if(myScore === partnerScore){
-    msg = 'Égalité parfaite — le duel reste ouvert 🤝';
-  } else if(myScore > partnerScore){
-    msg = 'Vous prenez une petite avance 🌿';
-  } else {
-    msg = esc(partnerName)+' prend une petite avance 🌿';
-  }
-
-  // Deux rangées de cases : les miennes et celles de mon adversaire.
-  function dayRow(daysMap, cls, who){
-    var h = '';
-    for(var i=0;i<combat.duration_days;i++){
-      var d = addDaysStr(start, i), on = !!daysMap[d];
-      h += '<span class="d'+(on?' on':'')+cls+'" role="img" aria-label="'+who+', jour '+(i+1)+' : '+(on?'1 point':'pas de point')+'">'+(on?'✓':'')+'</span>';
-    }
-    return h;
-  }
-  var dayDots = '<div class="cbt-days2"><span>Vous</span><div class="row">'+dayRow(myDays,'','Vous')+'</div><span>'+esc(partnerName)+'</span><div class="row">'+dayRow(partnerDays,' p',esc(partnerName))+'</div></div>';
-
-  var daysLeft = Math.max(0, Math.round((new Date(windowEnd+'T00:00:00') - new Date(todayStr()+'T00:00:00')) / 86400000));
-  var expiryLbl = combat.status!=='active' ? '' : provisional ? 'Résultat définitif dans '+(CS_DEFIS.GRACE_DAYS - CS_DEFIS.daysBetween(windowEnd, todayStr()))+' jour(s)' : (daysLeft<=0 ? 'Dernier jour aujourd\'hui' : 'Se termine dans '+daysLeft+' jour'+(daysLeft>1?'s':''));
-
-  var bodyHtml;
   if(combat.status === 'finished'){
     var endTitle = iAbandoned ? 'Vous avez arrêté ce duel.'
-      : partnerAbandoned ? (esc(partnerName)+' a arrêté le duel. Bravo d\'avoir continué !')
+      : partnerAbandoned ? (partnerName+' a arrêté le duel. Bravo d\'avoir continué !')
       : 'Duel terminé : bravo à vous deux d\'avoir participé !';
-    bodyHtml = '<div class="cbt-end-title">'+endTitle+'</div>'
-      + '<div class="cbt-scores"><span class="me">Vous · '+CS_DEFIS.pts(myScore)+'</span><span class="partner">'+esc(partnerName)+' · '+CS_DEFIS.pts(partnerScore)+'</span></div>'
-      + '<div class="cbt-end-stats">'
-        + '<div class="cbt-end-stat"><div class="v">'+bothDays+'</div><div class="l">jours réussis tous les deux</div></div>'
-        + '<div class="cbt-end-stat"><div class="v">'+totalPts+'</div><div class="l">réussites cumulées</div></div>'
-      + '</div>';
+    top.innerHTML = CS_UI.heroEnd({ ok:!iAbandoned, duo:true, title: iAbandoned ? 'Duel arrêté' : partnerAbandoned ? 'Bravo d’avoir continué !' : 'Bravo à vous deux !',
+      sub: iAbandoned ? 'Vous pourrez relancer un duel quand vous voulez' : tpl.label+' · avec '+partnerName, back:'dashboard.html' });
+    html = '<span class="cbt-status cs-sr">Terminé</span><span class="cbt-end-title cs-sr">'+esc(endTitle)+'</span>'
+      + '<div class="cs-stats cbt-scores" aria-label="'+esc(scoresTxt)+'">'
+      + '<div class="cs-stat"><b>'+etapes(myScore)+'</b><span>pour vous</span></div>'
+      + '<div class="cs-stat"><b>'+etapes(partnerScore)+'</b><span>pour '+esc(partnerName)+'</span></div>'
+      + '<div class="cs-stat"><b>'+bothDays+'</b><span>jour'+(bothDays>1?'s':'')+' réussi'+(bothDays>1?'s':'')+' tous les deux</span></div></div>'
+      + (!iAbandoned ? '<div class="cs-card" style="flex-direction:row;align-items:center;gap:14px"><span class="cs-medal" style="background:'+CS_UI.tint(illKey)+'">'+CS_UI.ill(illKey, 44)+'</span>'
+          + '<span style="display:flex;flex-direction:column;gap:3px"><span class="cs-label" style="color:#a5531f">Nouveau dans votre carnet</span><b style="font-family:Lora,Georgia,serif;font-size:18px">'+esc(tpl.label)+'</b><span class="cs-note">Pas de perdant : chacun garde ses étapes</span></span></div>'
+          + '<a class="cs-btn block" href="carnet.html">Voir mon carnet</a>' : '')
+      + '<button type="button" class="cs-btn light block" onclick="document.getElementById(\'picker-zone\').scrollIntoView({behavior:\'smooth\'})">Choisir un autre duel</button>';
+    applyModeLock(false);
+    showPicker(false);
   } else {
-    bodyHtml = '<div class="cbt-names"><span class="me">Vous</span><span class="partner">'+esc(partnerName)+'</span></div>'
-      + '<div class="cbt-bar'+(totalPts?'':' empty')+'" role="img" aria-label="Vous '+CS_DEFIS.pts(myScore)+', '+esc(partnerName)+' '+CS_DEFIS.pts(partnerScore)+'"><div class="cbt-bar-me" style="width:'+myPct+'%"></div><div class="cbt-bar-partner" style="width:'+partnerPct+'%"></div></div>'
-      + '<div class="cbt-scores"><span class="me">'+CS_DEFIS.pts(myScore)+'</span><span class="partner">'+CS_DEFIS.pts(partnerScore)+'</span></div>'
-      + '<div class="cbt-msg">'+msg+'</div>'
-      + '<div class="cbt-day-dots">'+dayDots+'</div>'
-      + (expiryLbl ? '<div class="cbt-expiry">&#128337; '+expiryLbl+'</div>' : '')
-      + '<button type="button" class="cbt-abandon" onclick="abandonCombat(\''+combat.id+'\')">Arrêter ce duel</button>'
+    top.innerHTML = CS_UI.heroDuel({ title:tpl.label, sub:'Avec '+partnerName+' · jour '+(dayIdx+1)+' sur '+n, back:'dashboard.html', backLabel:'Retour au profil',
+      partner:partnerName, me: myScore/n, him: partnerScore/n, help: tpl.sub+'. Un repas oublié peut encore être noté pendant 2 jours après la fin.' });
+    var msg = provisional ? 'Dernière ligne droite : les étapes sont encore provisoires (un repas oublié peut être noté jusqu’à 2 jours après).'
+      : myScore === partnerScore ? 'Égalité parfaite : le duel reste ouvert.'
+      : myScore > partnerScore ? 'Vous avez '+(myScore-partnerScore > 1 ? (myScore-partnerScore)+' étapes' : 'une étape')+' d’avance, et '+esc(partnerName)+' peut encore revenir.'
+      : esc(partnerName)+' a un peu d’avance : chaque repas compte.';
+    if(bothDays) msg += ' Le plus beau : <strong>'+bothDays+' jour'+(bothDays>1?'s':'')+'</strong> réussi'+(bothDays>1?'s':'')+' tous les deux.';
+    function row(who, map, isP){
+      var h = '<div class="cs-dayrow"><b>'+esc(who)+'</b>';
+      for(var i=0;i<n;i++){
+        var d = addDaysStr(start, i), on = !!map[d], fut = d > todayStr(), today = d === todayStr();
+        var wait = isP && !on && !fut && !partnerKnown[d] && CS_DEFIS.daysBetween(d, todayStr()) < CS_DEFIS.GRACE_DAYS;
+        var cls = on ? 'ok'+(isP?' p':'') : wait ? 'wait' : '';
+        var inner = on ? CS_UI.check(16, '#fff') : wait ? CS_UI.ICON.hourglass : fut ? 'J'+(i+1) : today ? '' : '–';
+        var lbl = who+', jour '+(i+1)+' : '+(on ? 'étape réussie' : wait ? 'en attente des repas' : fut ? 'à venir' : today ? 'en cours' : 'pas cette fois');
+        h += '<span class="cs-day '+cls+'" role="img" aria-label="'+esc(lbl)+'">'+inner+'</span>';
+      }
+      return h + '</div>';
+    }
+    html = '<span class="cbt-status cs-sr">En cours</span><div class="cs-card">'
+      + '<div class="cs-players cbt-scores" role="group" aria-label="'+esc(scoresTxt)+'">'
+      + '<div class="cs-player"><span class="cs-av" aria-hidden="true">'+esc((byId[USER.id]||'Vous').charAt(0).toUpperCase())+'</span><span><small>Vous</small><b>'+etapes(myScore)+'</b></span></div>'
+      + '<div class="cs-player p"><span class="cs-av" aria-hidden="true">'+esc(partnerName.charAt(0).toUpperCase())+'</span><span><small>'+esc(partnerName)+'</small><b>'+etapes(partnerScore)+'</b></span></div></div>'
+      + '<span style="font-size:14px;line-height:20px">'+msg+'</span>'
+      + '<div style="display:flex;flex-direction:column;gap:8px">'+row('Vous', myDays, false)+row(partnerName, partnerDays, true)+'</div>'
+      + '<span class="cs-note cbt-expiry">'+(provisional ? 'Résultat définitif dans '+(CS_DEFIS.GRACE_DAYS - CS_DEFIS.daysBetween(windowEnd, todayStr()))+' jour(s).' : 'Sablier : les repas de '+esc(partnerName)+' arrivent. Le résultat est définitif 2 jours après la fin, le temps de noter un repas oublié.')+'</span>'
+      + '</div>'
+      + '<a class="cs-btn block" href="dashboard.html#ajouter">'+CS_UI.ICON.plus+'Noter un repas aujourd’hui</a>'
+      + (CS_DEFIS.acces(tpl.besoins, MY_PROF).astuces.length ? '<div class="cs-note" style="padding:0 4px">'+esc(CS_DEFIS.acces(tpl.besoins, MY_PROF).astuces.join(' '))+'</div>' : '')
+      + '<button type="button" class="cs-link cbt-abandon" onclick="abandonCombat(\''+combat.id+'\')">Arrêter ce duel</button>'
       + (IS_ADMIN ? renderCombatSimPanel(combat, start) : '');
+    applyModeLock(true);
   }
-
-  applyModeLock(combat.status !== 'finished');
-  if(combat.status === 'finished'){ pickerZone.style.display = 'block'; if(!MY_PROF.tca) renderTierTabs(); }
-  var acTip = CS_DEFIS.acces(tpl.besoins, MY_PROF);
-  activeZone.innerHTML = '<div class="section-lbl">Mon duel</div><div class="cbt-card'+(justFinished?' just-finished':'')+'">'
-    + '<div class="cbt-hdr"><span class="cbt-title">'+tpl.icon+' '+esc(tpl.label)+'</span><span class="cbt-status '+combat.status+(justFinished?' just-fresh':'')+'">'+(combat.status==='active'?'En cours':'Terminé')+'</span></div>'
-    + '<div class="cbt-sub">'+esc(tpl.sub)+'</div>'
-    + (acTip.astuces.length && combat.status==='active' ? '<div class="cbt-note">💡 '+esc(acTip.astuces.join(' '))+'</div>' : '')
-    + bodyHtml
-    + '</div>';
+  activeZone.innerHTML = '<div class="chal-card cs-chal cbt-card'+(justFinished?' just-finished':'')+'">'+html+'</div>';
 }
 
 // Ouvert à tous les comptes depuis le 23/12/2026. Seuls les outils de
@@ -619,6 +592,7 @@ async function loadMyCombat(){
 var IS_ADMIN = false;
 sb.auth.getSession().then(function(r){
   if(!r.data || !r.data.session){ window.location.href='index.html'; return; }
+  document.getElementById('cs-nav').innerHTML = '<div style="display:flex;flex-direction:column;gap:12px">'+CS_UI.seg('duel')+CS_UI.carnetLink()+'</div>';
   USER = r.data.session.user;
   sb.from('profiles').select('role').eq('id',USER.id).single().then(function(res){
     IS_ADMIN = !!(res.data && res.data.role === 'admin');

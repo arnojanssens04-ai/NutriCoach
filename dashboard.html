@@ -575,9 +575,14 @@ body {
 .ptag { display: inline-flex; align-items: center; gap: 5px; padding: 4px 11px; border-radius: 999px; background: var(--sage-l); color: var(--sage); font-size: .74rem; font-weight: 500; margin: 3px; border: 1px solid rgba(122,155,124,0.2); }
 
 /* — Carte "Défi en cours" (condensation "Mon compte", 2026-09-02) — */
-.active-chal-card { background: var(--gold-l); border: 1px solid rgba(71,122,69,0.25); border-radius: var(--r); margin-bottom: 10px; padding: 14px 16px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-.active-chal-lbl { font-size: .85rem; font-weight: 600; color: var(--text); }
-.active-chal-lbl small { display: block; font-weight: 500; color: var(--text2); font-size: .72rem; margin-top: 2px; }
+.mes-defis { margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+.mes-defis-h { margin: 4px 4px 0; font-size: 12px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; color: var(--text2); }
+.active-chal-card { background: #13241a; color: #f3efe6; border-radius: 18px; padding: 12px 14px; display: flex; align-items: center; gap: 12px; text-decoration: none; }
+.active-chal-card svg.mtn { flex-shrink: 0; }
+.active-chal-lbl { flex: 1; display: flex; flex-direction: column-reverse; gap: 2px; font-size: 15px; font-weight: 600; color: #f3efe6; }
+.active-chal-lbl small { display: block; font-weight: 500; color: #c9c4b8; font-size: 12px; }
+.mes-defis-links { display: flex; gap: 8px; }
+.mes-defis-links a { flex: 1; min-height: 44px; border-radius: 999px; background: var(--card); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--text); text-decoration: none; }
 
 /* — Réglages regroupés en lignes dans une seule carte, au lieu d'une carte
      par réglage — chaque ligne garde son propre id (les fonctions de
@@ -1225,11 +1230,14 @@ body {
        fait sur defis.html/defis-solo.html/combat.html) : juste "y a-t-il
        quelque chose en cours, et où". Ouvert à tous depuis le 23/12/2026, comme les
        3 pages de défis elles-mêmes. -->
-  <div class="active-chal-card" id="active-challenge-card" style="display:none">
-    <a href="defis-solo.html" id="active-chal-link" style="text-decoration:none;color:inherit;flex:1">
-      <div class="active-chal-lbl" id="active-chal-lbl">Chargement…</div>
+  <div class="mes-defis" id="active-challenge-card" style="display:none">
+    <div class="mes-defis-h">Mes défis</div>
+    <a href="defis-solo.html" id="active-chal-link" class="active-chal-card">
+      <svg class="mtn" width="44" height="44" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="12" fill="#1f3a24"/><path d="M6 36L19 18l6 7 4-5 9 16z" fill="#2d4f1c"/><path d="M10 34 C16 30 18 26 22 22" stroke="#e8935a" stroke-width="2" stroke-dasharray="1.5 4" stroke-linecap="round" fill="none"/><circle cx="19" cy="26" r="3.5" fill="#e8935a" stroke="#f3efe6" stroke-width="1.5"/><path d="M29 20V9" stroke="#f3efe6" stroke-width="1.6"/><path d="M30 9l6 2.5-6 2.5z" fill="#e8935a"/></svg>
+      <span class="active-chal-lbl" id="active-chal-lbl">Chargement…</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f3efe6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
     </a>
-    <span style="color:var(--gold);font-size:.8rem;flex-shrink:0">&#8594;</span>
+    <div class="mes-defis-links"><a href="defis.html">Tous les défis</a><a href="carnet.html">Carnet des sommets</a></div>
   </div>
 
   <div class="prof-card">
@@ -1834,7 +1842,14 @@ sb.auth.getSession().then(function(r){
     if(needsSetup() && (!PROF || (!PROF.age && !PROF.poids && !PROF.taille))){ window.location.replace('bienvenue.html#bilan'); return; }
     if(needsSetup())openSetup();
     else if(needsFoodPrefs()){ window.location.href='gouts.html'; }
-    else { refreshDash(); checkChangelog(); onbInit(); }
+    else {
+      try{
+        var inv = JSON.parse(localStorage.getItem('csCodeInvitation')||'null');
+        if(inv && inv.code && Date.now() - inv.at < 15*60*1000){ window.location.href = 'defis.html?code='+encodeURIComponent(inv.code); return; }
+      }catch(e){}
+      refreshDash(); checkChangelog(); onbInit();
+      if(location.hash === '#ajouter'){ history.replaceState(null, '', location.pathname); setTimeout(openAddSheet, 300); }
+    }
   });
 });
 sb.auth.onAuthStateChange(function(ev,sess){
@@ -7572,17 +7587,17 @@ async function loadActiveChallengeSummary(){
   var link = document.getElementById('active-chal-link');
   card.style.display = 'flex';
   if(solo){
-    lbl.innerHTML = '&#127793; D&#233;fi solo en cours <small>Voir ma progression</small>';
+    lbl.innerHTML = 'Défi seul <small>Défi en cours · voir mon sentier</small>';
     link.href = 'defis-solo.html';
   } else if(duo){
-    lbl.innerHTML = (duo.status==='pending' ? '&#129309; D&#233;fi &#224; deux en attente d\'un bin&#244;me' : '&#129309; D&#233;fi &#224; deux en cours') + ' <small>Voir le d&#233;fi</small>';
-    link.href = 'defis.html?v=2';
+    lbl.innerHTML = (duo.status==='pending' ? 'En attente de votre binôme <small>Invitation envoyée</small>' : 'Défi à deux <small>Défi en cours · voir les étapes</small>');
+    link.href = 'defis.html';
   } else if(combat){
-    lbl.innerHTML = (combat.status==='pending' ? '&#9876;&#65039; Duel en attente d\'un adversaire' : '&#9876;&#65039; Duel en cours') + ' <small>Voir le duel</small>';
+    lbl.innerHTML = (combat.status==='pending' ? 'En attente de votre adversaire <small>Duel proposé</small>' : 'Duel <small>Duel en cours · voir les sentiers</small>');
     link.href = 'combat.html';
   } else {
-    lbl.innerHTML = 'Aucun d&#233;fi en cours <small>D&#233;couvrir les d&#233;fis &#8594;</small>';
-    link.href = 'defis-solo.html';
+    lbl.innerHTML = 'Choisir un défi <small>Aucun défi en cours</small>';
+    link.href = 'defis.html';
   }
 }
 

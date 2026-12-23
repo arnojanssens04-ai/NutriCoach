@@ -112,35 +112,24 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--text); color:#fff; padding:11px 20px; border-radius:10px; font-size:.85rem; opacity:0; pointer-events:none; transition:all .3s; z-index:999; }
 .toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
+<link rel="stylesheet" href="defis-ui.css?v=1">
 </head>
 <body>
 
-<header class="topbar">
-  <div class="t-logo">Cap<span>Santé</span></div>
-  <a href="defis.html" class="t-back" id="t-back-link">&larr; Défis</a>
-</header>
+<div id="cs-top"></div>
 
 <div class="wrap">
-  <div class="mode-switch" id="mode-switch">
-    <div class="mode-card active"><span class="mode-ico">🌱</span><span class="mode-lbl">Défi seul</span><span class="mode-sub">Votre objectif</span></div>
-    <a href="defis.html" class="mode-card" id="mode-link-entraide"><span class="mode-ico">🤝</span><span class="mode-lbl">Défi entraide</span><span class="mode-sub">À deux, ensemble</span></a>
-    <a href="combat.html" class="mode-card" id="mode-link-duel"><span class="mode-ico">⚔️</span><span class="mode-lbl">Duel</span><span class="mode-sub">Jeu amical à deux</span></a>
-  </div>
-  <p class="mode-locked-note" id="mode-locked-note" style="display:none">🔒 Défi en cours — terminez-le pour explorer les autres modes.</p>
-
-  <div class="hero">
-    <h1>&#127793; Défis solo</h1>
-    <p>Un objectif court et concret pour votre assiette — jamais un chiffre de calories, jamais une interdiction. La difficulté vient de la qualité de la composition, pas de la durée.</p>
-  </div>
-
   <div id="active-zone"></div>
-  <div id="picker-zone"></div>
+  <div id="cs-nav"></div>
+  <p class="mode-locked-note" id="mode-locked-note" hidden></p>
+  <div id="picker-zone" style="display:flex;flex-direction:column;gap:12px"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="defis-commun.js?v=1"></script>
+<script src="defis-ui.js?v=1"></script>
 <script>
 var SURL = 'https://ojzjihzsycsfkcsjptrm.supabase.co';
 var SKEY = 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl';
@@ -164,7 +153,7 @@ function fireConfetti(){
   canvas.width = window.innerWidth; canvas.height = window.innerHeight;
   document.body.appendChild(canvas);
   var ctx = canvas.getContext('2d');
-  var colors = ['#477A45','#F4B942','#7667D8','#20251F'];
+  var colors = ['#4a7a3a', '#e8935a', '#9b82c9', '#e0b04f'];
   var particles = [];
   for(var i=0;i<70;i++){
     particles.push({ x:Math.random()*canvas.width, y:-20-Math.random()*canvas.height*0.4, w:5+Math.random()*5, h:8+Math.random()*6,
@@ -354,35 +343,28 @@ function soloBesoins(t){ return SOLO_BESOINS[t.metric] || []; }
 
 function renderTierTabs(){
   var root = document.getElementById('picker-zone');
-  var tabsHtml = '<div class="tier-tabs">' + Object.keys(TIER_META).map(function(t){
-    var tm = TIER_META[t];
-    return '<button type="button" class="tier-tab'+(t===selectedTier?' on':'')+'" aria-pressed="'+(t===selectedTier)+'" onclick="selectTier(\''+t+'\')">'
-      + '<span class="ico" aria-hidden="true">'+tm.icon+'</span><span class="lbl">'+tm.label+'</span><span class="sub" style="display:block">'+tm.sub+'</span></button>';
-  }).join('') + '</div>';
-  var listHtml = '<div id="tpl-list"></div><button class="btn" id="create-btn" onclick="createSoloChallenge()" disabled>Commencer ce défi</button>';
-  root.innerHTML = '<div class="section-lbl">Choisir un défi</div>' + tabsHtml + listHtml;
+  root.innerHTML = '<div class="cs-list-hd"><h2 class="cs-h2">Un défi pour vous</h2><span class="cs-sub" id="tpl-count"></span></div>'
+    + CS_UI.pills(Object.keys(TIER_META).map(function(t){ return [t, TIER_META[t].label]; }), selectedTier, 'selectTier')
+    + '<div id="tpl-list"></div>';
   renderTemplateList();
 }
-function selectTier(t){ selectedTier = t; selectedTpl = null; renderTierTabs(); }
+function selectTier(t){ selectedTier = t; selectedTpl = null; CS_UI.ctaBar(false); renderTierTabs(); }
 function renderTemplateList(){
   var root = document.getElementById('tpl-list');
   var list = SOLO_TEMPLATES.filter(function(t){ return t.tier===selectedTier; });
-  root.innerHTML = list.map(function(t){
+  var cards = list.map(function(t){
     var ac = CS_DEFIS.acces(soloBesoins(t), MY_PROF);
-    var off = ac.statut === 'exclu';
-    return '<button type="button" class="tpl-opt'+(off?' is-off':'')+'" id="tpl-'+t.id+'"'+(off?' aria-disabled="true"':' onclick="selectTpl(\''+t.id+'\')"')+'>'
-      + '<div class="tpl-opt-icon" aria-hidden="true">'+t.icon+'</div>'
-      + '<div><div class="tpl-opt-lbl">'+esc(t.label)+'</div><div class="tpl-opt-sub">'+esc(t.sub)+'</div>'
-      + (off ? '<div class="tpl-opt-why">Pas proposé pour vous : '+esc(ac.raison)+'</div>' : '')
-      + (ac.astuces.length ? '<div class="tpl-opt-tip">💡 '+esc(ac.astuces.join(' '))+'</div>' : '')
-      + '</div></button>';
-  }).join('');
+    return { id:t.id, tpl:t, label:t.label, sub:t.sub, tier:t.tier, duree:(t.windowDays||7)+' jours', statut:ac.statut, raison:ac.raison, astuces:ac.astuces, pick:'selectTpl' };
+  });
+  root.innerHTML = CS_UI.tplList(cards);
+  var n = cards.filter(function(c){ return c.statut !== 'exclu'; }).length;
+  document.getElementById('tpl-count').textContent = n+' défi'+(n>1?'s':'');
 }
 function selectTpl(id){
   selectedTpl = id;
-  document.querySelectorAll('.tpl-opt').forEach(function(el){ el.classList.remove('on'); });
-  document.getElementById('tpl-'+id).classList.add('on');
-  document.getElementById('create-btn').disabled = false;
+  CS_UI.markSelected(id);
+  var t = SOLO_TEMPLATES.filter(function(x){ return x.id===id; })[0];
+  CS_UI.ctaBar(true, 'Votre défi', t ? t.label : '', 'Lancer', 'createSoloChallenge()');
 }
 
 async function createSoloChallenge(){
@@ -392,6 +374,9 @@ async function createSoloChallenge(){
   });
   if(r.error){ toast('❌ '+r.error.message); return; }
   toast('🌱 Défi lancé !');
+  selectedTpl = null;
+  CS_UI.ctaBar(false);
+  window.scrollTo(0, 0);
   loadMySoloChallenge();
 }
 // ── Outils de test (admin) ───────────────────────────────────────────
@@ -441,6 +426,7 @@ function renderSimPanel(challenge, windowStart, windowEnd, durationDays){
 }
 
 async function abandonSoloChallenge(id){
+  if(!confirm('Arrêter ce défi ? Vous pourrez en choisir un autre tout de suite.')) return;
   var r = await sb.from('solo_challenges').update({ status:'abandoned' }).eq('id', id);
   if(r.error){ toast('❌ '+r.error.message); return; }
   loadMySoloChallenge();
@@ -451,17 +437,9 @@ async function abandonSoloChallenge(id){
 // seule la rubrique du mode actuel reste visible (déjà non-cliquable,
 // "active"). Même logique dupliquée sur defis.html/combat.html.
 function applyModeLock(locked){
-  var entraide = document.getElementById('mode-link-entraide');
-  var duel = document.getElementById('mode-link-duel');
-  var note = document.getElementById('mode-locked-note');
-  var back = document.getElementById('t-back-link');
-  if(entraide) entraide.style.display = locked ? 'none' : '';
-  if(duel) duel.style.display = locked ? 'none' : '';
-  if(note) note.style.display = locked ? 'block' : 'none';
-  // Défi en cours : le sélecteur de mode est verrouillé, donc "← Défis"
-  // (qui mène au choix du mode) ne sert plus à rien -- direction le
-  // profil, où se trouve le résumé du défi en cours.
-  if(back){ back.href = locked ? 'dashboard.html' : 'defis.html'; back.innerHTML = locked ? '&larr; Profil' : '&larr; D&#233;fis'; }
+  var nav = document.getElementById('cs-nav');
+  if(nav) nav.style.display = locked ? 'none' : '';
+  if(locked) CS_UI.ctaBar(false);
 }
 
 // Un seul défi à la fois, tous modes confondus -- avant, cette page ne
@@ -491,24 +469,29 @@ async function hasActiveChallengeInOtherModes(){
 async function loadMySoloChallenge(){
   var activeZone = document.getElementById('active-zone');
   var pickerZone = document.getElementById('picker-zone');
-  var r = await sb.from('solo_challenges').select('*').eq('user_id', USER.id).eq('status','active').order('created_at',{ascending:false}).limit(1);
+  var top = document.getElementById('cs-top');
+  var r = await sb.from('solo_challenges').select('*').eq('user_id', USER.id).order('created_at',{ascending:false}).limit(3);
   if(r.error){ activeZone.innerHTML = '<div class="empty">Erreur de chargement</div>'; return; }
-  var challenge = (r.data && r.data[0]) || null;
-  // Ne verrouille PAS le sélecteur de mode dans ce cas -- le blocage vient
-  // d'un défi actif SUR une autre page, il faut au contraire pouvoir y
-  // naviguer, pas masquer ce lien.
-  var blockedElsewhere = !challenge && await hasActiveChallengeInOtherModes();
-  applyModeLock(!!challenge);
+  var list = r.data || [];
+  var challenge = list.filter(function(c){ return c.status === 'active'; })[0]
+    || list.filter(function(c){ return (c.status === 'succeeded' || c.status === 'failed') && CS_DEFIS.finEncoreVisible(c); })[0] || null;
+  var isActive = !!(challenge && challenge.status === 'active');
+  // Ne verrouille PAS le sélecteur de mode si le blocage vient d'une autre page.
+  var blockedElsewhere = !isActive && await hasActiveChallengeInOtherModes();
+  applyModeLock(isActive);
 
   if(!challenge){
+    top.innerHTML = CS_UI.pageHeader('Défis', 'Avancer à son rythme, seul ou à deux', 'dashboard.html', 'Retour au profil');
     activeZone.innerHTML = blockedElsewhere
-      ? '<div class="empty">Un autre défi (entraide ou duel) est déjà en cours — terminez-le avant d\'en commencer un nouveau.</div>'
+      ? '<div class="cs-card"><b style="font-size:15px">Un autre défi est déjà en cours</b><span class="cs-note">Un seul défi à la fois : retrouvez-le dans « À deux » ou « Duel », et terminez-le avant d’en commencer un nouveau.</span></div>'
       : '';
-    pickerZone.style.display = blockedElsewhere ? 'none' : 'block';
+    pickerZone.style.display = blockedElsewhere ? 'none' : 'flex';
     if(!blockedElsewhere) renderTierTabs();
     return;
   }
-  pickerZone.style.display = 'none';
+  pickerZone.style.display = isActive ? 'none' : 'flex';
+  if(!isActive && !blockedElsewhere) renderTierTabs();
+  if(blockedElsewhere) pickerZone.style.display = 'none';
 
   var tpl = SOLO_TEMPLATES.filter(function(t){ return t.id===challenge.template_id; })[0];
   if(!tpl){ activeZone.innerHTML = ''; return; }
@@ -526,19 +509,24 @@ async function loadMySoloChallenge(){
   var met = value >= tpl.target;
   if(tpl.secondaryTarget){ met = met && (stats.secondaryValue||0) >= tpl.secondaryTarget; }
 
-  var windowOver = todayStr() > windowEnd;
-  var newStatus = null;
-  if(met) newStatus = 'succeeded';
-  else if(windowOver) newStatus = 'failed';
-  if(newStatus){
-    await sb.from('solo_challenges').update({ status:newStatus }).eq('id', challenge.id);
-    challenge.status = newStatus;
+  if(challenge.status === 'active'){
+    var windowOver = todayStr() > windowEnd;
+    var newStatus = null;
+    if(met) newStatus = 'succeeded';
+    else if(windowOver) newStatus = 'failed';
+    if(newStatus){
+      await sb.from('solo_challenges').update({ status:newStatus }).eq('id', challenge.id);
+      challenge.status = newStatus;
+      // Date de fin « au mieux » (colonne facultative) : garde l'écran de fin visible.
+      var fin = new Date().toISOString();
+      var fr = await sb.from('solo_challenges').update({ finished_at: fin }).eq('id', challenge.id);
+      if(!fr.error) challenge.finished_at = fin;
+      applyModeLock(false);
+      pickerZone.style.display = 'flex';
+      renderTierTabs();
+    }
   }
 
-  // Confettis + animation de carte à l'atteinte du défi -- une seule fois
-  // par défi (flag local), pas à chaque rechargement de la page une fois
-  // déjà fêté. Même principe que defis.html/combat.html, manquant ici
-  // jusqu'ici (les défis solo se terminaient sans aucune célébration).
   var justSucceeded = false;
   if(challenge.status === 'succeeded'){
     var confettiKey = 'soloConfettiShown_'+challenge.id;
@@ -550,32 +538,65 @@ async function loadMySoloChallenge(){
   }
 
   var statusLbl = { active:'En cours', succeeded:'Réussi !', failed:'Non atteint' }[challenge.status] || challenge.status;
-  var pct = tpl.target>0 ? Math.min(100, Math.round(value/tpl.target*100)) : 0;
-  var tm = TIER_META[tpl.tier];
-
+  var sans = CS_UI.sansChiffres(MY_PROF);
+  var illKey = CS_UI.illKey(tpl);
+  var shown = Math.min(value, tpl.target);
   var daysLeft = Math.max(0, Math.round((new Date(windowEnd+'T00:00:00') - new Date(todayStr()+'T00:00:00')) / 86400000));
-  var expiryLbl = challenge.status!=='active' ? '' : (daysLeft<=0 ? '&#8203;Dernier jour aujourd\'hui' : 'Se termine dans '+daysLeft+' jour'+(daysLeft>1?'s':''));
+  var expiryLbl = daysLeft<=0 ? 'Dernier jour aujourd’hui' : 'Se termine dans '+daysLeft+' jour'+(daysLeft>1?'s':'');
+  var unitOne = { repas:'Repas', jours:'Jour', fois:'Fois' }[tpl.unit] || '';
 
-  var secondaryHtml = '';
-  if(tpl.secondaryTarget){
-    var secOk = (stats.secondaryValue||0) >= tpl.secondaryTarget;
-    secondaryHtml = '<div class="chal-secondary"><span>'+(secOk?'✅':'⬜')+'</span><span class="'+(secOk?'ok':'')+'">'+esc(tpl.secondaryLabel)+' ('+(stats.secondaryValue||0)+'/'+tpl.secondaryTarget+')</span></div>';
+  // Étapes : une par unité à atteindre (au plus 7 sur le sentier).
+  var small = tpl.target <= 7;
+  var nSteps = Math.min(tpl.target, 7);
+  var steps = [], nextSet = false;
+  for(var i=0;i<nSteps;i++){
+    var need = small ? i+1 : Math.round(tpl.target*(i+1)/nSteps);
+    var ok = value >= need;
+    var st = ok ? 'ok' : (!nextSet ? 'today' : 'future');
+    if(!ok) nextSet = true;
+    var lbl = small ? (unitOne ? unitOne+' '+need : String(need)) : String(need);
+    steps.push({ label:lbl, txt: ok ? 'franchie' : st === 'today' ? 'prochaine' : 'à venir', state:st,
+      aria: (small && unitOne ? lbl : need+' '+tpl.unit)+' : '+(ok ? 'étape franchie' : st === 'today' ? 'prochaine étape' : 'à venir') });
   }
+  var done = steps.filter(function(x){ return x.state === 'ok'; }).length;
+  var at = Math.min(steps.length-1, done);
+  var srStatus = '<span class="chal-status cs-sr">'+statusLbl+'</span><span class="chal-progress-lbl cs-sr">'+value+' / '+tpl.target+' '+esc(tpl.unit)+'</span>';
+  var html;
 
-  activeZone.innerHTML = '<div class="section-lbl">Mon défi en cours</div>'
-    + '<div class="chal-card'+(justSucceeded?' just-succeeded':'')+'">'
-    + '<div class="chal-tier-badge">'+tm.icon+' '+tm.label+'</div>'
-    + '<div class="chal-hdr"><span class="chal-title">'+tpl.icon+' '+esc(tpl.label)+'</span><span class="chal-status '+challenge.status+(justSucceeded?' just-fresh':'')+'">'+statusLbl+'</span></div>'
-    + '<div class="chal-sub">'+esc(tpl.sub)+'</div>'
-    + '<div class="chal-progress-wrap">'
-      + '<div class="chal-progress-lbl">'+value+' / '+tpl.target+' '+esc(tpl.unit)+'</div>'
-      + '<div class="chal-progress-track"><div class="chal-progress-fill" style="width:'+pct+'%"></div></div>'
-    + '</div>'
-    + secondaryHtml
-    + (expiryLbl ? '<div class="chal-expiry">&#128337; '+expiryLbl+'</div>' : '')
-    + (challenge.status==='active' ? '<button type="button" class="chal-abandon" onclick="abandonSoloChallenge(\''+challenge.id+'\')">Abandonner ce défi</button>' : '')
-    + (IS_ADMIN && challenge.status==='active' ? renderSimPanel(challenge, challenge.start_date, windowEnd, windowDays) : '')
-    + '</div>';
+  if(challenge.status === 'active'){
+    top.innerHTML = CS_UI.hero({ title:'Défi seul', sub: tpl.label+(sans ? '' : ' · '+shown+' '+tpl.unit+' sur '+tpl.target), back:'dashboard.html', backLabel:'Retour au profil',
+      steps:steps, who:'solo', at:at, pill: done+' étape'+(done>1?'s':'')+' franchie'+(done>1?'s':''), help: tpl.sub+'. Les repas notés en retard comptent aussi.' });
+    var secHtml = '';
+    if(tpl.secondaryTarget){
+      var secOk = (stats.secondaryValue||0) >= tpl.secondaryTarget;
+      secHtml = '<div class="cs-row" style="gap:8px;font-size:13px">'+(secOk ? CS_UI.check(18, '#4a7a3a') : CS_UI.ICON.flag)+'<span>'+esc(tpl.secondaryLabel)+(sans ? '' : ' ('+(stats.secondaryValue||0)+'/'+tpl.secondaryTarget+')')+'</span></div>';
+    }
+    var pct = tpl.target>0 ? value/tpl.target : 0;
+    html = '<div class="cs-card"><div class="cs-row"><h2 class="cs-h2">Cette semaine</h2>'
+      + (MY_PROF.tca ? '' : '<button type="button" class="cs-chip-toggle" aria-pressed="'+sans+'" onclick="CS_UI.toggleSansChiffres(); loadMySoloChallenge()">Sans chiffres</button>')
+      + '</div><div class="cs-rings">'
+      + CS_UI.ring({ name:'Vous', pct:pct, done:met, center: sans ? '' : shown+' / '+tpl.target, detail: sans ? (pct>=0.5 ? 'À mi-chemin ou plus' : 'En route') : tpl.unit,
+          aria:'Vous : '+(sans ? (pct>=0.5 ? 'à mi-chemin' : 'en route') : shown+' '+tpl.unit+' sur '+tpl.target) })
+      + '</div>' + secHtml
+      + '<a class="cs-btn block" href="dashboard.html#ajouter">'+CS_UI.ICON.plus+'Ajouter un repas</a></div>'
+      + srStatus
+      + (small ? CS_UI.stepsCard('Le sentier de la semaine', steps, '<span>'+esc(expiryLbl)+'</span>') : '<div class="cs-card"><span class="cs-note">'+esc(expiryLbl)+'</span></div>')
+      + '<button type="button" class="cs-link chal-abandon" onclick="abandonSoloChallenge(\''+challenge.id+'\')">Abandonner ce défi</button>'
+      + (IS_ADMIN ? renderSimPanel(challenge, challenge.start_date, windowEnd, windowDays) : '');
+  } else {
+    CS_DEFIS.marquerFinVue(challenge.id);
+    var okEnd = challenge.status === 'succeeded';
+    top.innerHTML = CS_UI.heroEnd({ ok:okEnd, duo:false, title: okEnd ? 'Sommet atteint !' : 'Une belle montée', sub: okEnd ? tpl.label : 'Vous avez franchi '+shown+' '+tpl.unit+' sur '+tpl.target, back:'dashboard.html' });
+    html = srStatus + '<div class="cs-stats">'
+      + '<div class="cs-stat"><b>'+(sans ? (okEnd?'✓':'·') : shown+' sur '+tpl.target)+'</b><span>'+esc(tpl.unit)+'</span></div>'
+      + '<div class="cs-stat"><b>'+windowDays+'</b><span>jours de défi</span></div>'
+      + '<div class="cs-stat"><b>'+esc(TIER_META[tpl.tier].label)+'</b><span>palier</span></div></div>'
+      + (okEnd ? '<div class="cs-card" style="flex-direction:row;align-items:center;gap:14px"><span class="cs-medal" style="background:'+CS_UI.tint(illKey)+'">'+CS_UI.ill(illKey, 44)+'</span>'
+            + '<span style="display:flex;flex-direction:column;gap:3px"><span class="cs-label" style="color:#a5531f">Nouveau dans votre carnet</span><b style="font-family:Lora,Georgia,serif;font-size:18px">'+esc(tpl.label)+'</b></span></div>'
+            + '<a class="cs-btn block" href="carnet.html">Voir mon carnet</a>'
+          : '<div class="cs-card" style="gap:6px"><span class="cs-label">La prochaine fois</span><b style="font-size:15px">Le même esprit, en plus doux</b><span class="cs-note">Chaque repas noté compte. Le palier « Facile » est fait pour reprendre en douceur.</span></div>');
+  }
+  activeZone.innerHTML = '<div class="chal-card cs-chal'+(justSucceeded?' just-succeeded':'')+'">'+html+'</div>';
 }
 
 // Ouvert à tous les comptes depuis le 23/12/2026. Seuls les outils de
@@ -583,6 +604,7 @@ async function loadMySoloChallenge(){
 var IS_ADMIN = false;
 sb.auth.getSession().then(function(r){
   if(!r.data || !r.data.session){ window.location.href='index.html'; return; }
+  document.getElementById('cs-nav').innerHTML = '<div style="display:flex;flex-direction:column;gap:12px">'+CS_UI.seg('seul')+CS_UI.carnetLink()+'</div>';
   USER = r.data.session.user;
   sb.from('profiles').select('role').eq('id',USER.id).single().then(function(res){
     IS_ADMIN = !!(res.data && res.data.role === 'admin');

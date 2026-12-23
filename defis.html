@@ -183,58 +183,27 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--text); color:#fff; padding:11px 20px; border-radius:10px; font-size:.85rem; opacity:0; pointer-events:none; transition:all .3s; z-index:999; }
 .toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
+<link rel="stylesheet" href="defis-ui.css?v=1">
 </head>
 <body>
 
-<header class="topbar">
-  <div class="t-logo">Cap<span>Santé</span></div>
-  <a href="dashboard.html" class="t-back">&larr; Profil</a>
-</header>
+<div id="cs-top"></div>
 
 <div class="wrap">
-  <div class="mode-switch" id="mode-switch">
-    <a href="defis-solo.html" class="mode-card" id="mode-link-solo"><span class="mode-ico">🌱</span><span class="mode-lbl">Défi seul</span><span class="mode-sub">Votre objectif</span></a>
-    <div class="mode-card active"><span class="mode-ico">🤝</span><span class="mode-lbl">Défi entraide</span><span class="mode-sub">À deux, ensemble</span></div>
-    <a href="combat.html" class="mode-card" id="mode-link-duel"><span class="mode-ico">⚔️</span><span class="mode-lbl">Duel</span><span class="mode-sub">Jeu amical à deux</span></a>
-  </div>
-  <p class="mode-locked-note" id="mode-locked-note" style="display:none">🔒 Défi en cours — terminez-le pour explorer les autres modes.</p>
-
-  <div class="hero">
-    <h1>&#129309; Défis à deux</h1>
-    <p>Partagez un objectif commun, sans pression ni chiffres comparés.</p>
-  </div>
-
-  <div class="section-lbl">Mes défis en cours</div>
-  <div id="my-challenges"><div class="empty">Chargement…</div></div>
+  <div id="my-challenges"><div class="cs-empty">Chargement…</div></div>
+  <div id="cs-nav"></div>
+  <p class="mode-locked-note" id="mode-locked-note" hidden></p>
 
   <div id="blocked-msg" style="display:none">
-    <details class="limit-note">
-      <summary>&#128274; Un seul défi actif à la fois</summary>
-      <div class="limit-detail">Terminez ou laissez expirer celui-ci avant d'en créer ou d'en rejoindre un nouveau.</div>
-    </details>
+    <div class="cs-card"><b style="font-size:15px">Un autre défi est déjà en cours</b><span class="cs-note">Un seul défi à la fois : terminez celui-ci avant d’en commencer ou d’en rejoindre un nouveau.</span>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><a class="cs-btn light" href="defis-solo.html">Défi seul</a><a class="cs-btn light" href="combat.html">Duel</a></div></div>
   </div>
 
-  <div id="create-join-sections">
-    <div class="section-lbl">Créer un défi</div>
-    <div class="card">
-      <div class="tier-tabs" id="duo-tier-tabs"></div>
-      <div id="tpl-list"></div>
-      <button class="btn" id="create-btn" onclick="createChallenge()" disabled>Créer et obtenir mon code</button>
-      <div class="code-box" id="new-code-box" style="display:none">
-        <div class="code-val" id="new-code-val"></div>
-        <button type="button" class="code-copy-btn" onclick="copyInviteCode()">📋 Copier le code</button>
-        <div class="code-hint">Envoyez ce code à la personne avec qui vous voulez relever ce défi — valable 10 minutes.</div>
-      </div>
-    </div>
-
-    <div class="section-lbl">Rejoindre un défi</div>
-    <div class="card">
-      <p style="font-size:.82rem;color:var(--text2)">Vous avez reçu un code ? Entrez-le ici pour rejoindre le défi.</p>
-      <div class="join-row">
-        <input type="text" id="join-code-input" placeholder="CODE" maxlength="16" aria-label="Code reçu" autocapitalize="characters" autocomplete="off" spellcheck="false" oninput="this.value=CS_DEFIS.cleanCode(this.value).slice(0,6)">
-        <button class="btn" style="width:auto;margin:0;padding:11px 18px" onclick="joinChallenge()">Rejoindre</button>
-      </div>
-    </div>
+  <div id="create-join-sections" style="display:flex;flex-direction:column;gap:12px">
+    <div class="cs-list-hd"><h2 class="cs-h2">Un défi à deux, ensemble</h2><span class="cs-sub" id="tpl-count"></span></div>
+    <div id="duo-tier-tabs"></div>
+    <div id="tpl-list"></div>
+    <div id="join-zone"></div>
   </div>
 </div>
 
@@ -242,6 +211,8 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="defis-commun.js?v=1"></script>
+<script src="qrcode.js"></script>
+<script src="defis-ui.js?v=1"></script>
 <script>
 var SURL = 'https://ojzjihzsycsfkcsjptrm.supabase.co';
 var SKEY = 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl';
@@ -267,7 +238,7 @@ function fireConfetti(){
   document.body.appendChild(canvas);
   var ctx = canvas.getContext('2d');
 
-  var colors = ['#477A45', '#F4B942', '#7667D8', '#20251F'];
+  var colors = ['#4a7a3a', '#e8935a', '#9b82c9', '#e0b04f'];
   var particles = [];
   for(var i=0;i<70;i++){
     particles.push({
@@ -332,39 +303,32 @@ var MY_PROF = {};
 function renderDuoTierTabs(){
   var root = document.getElementById('duo-tier-tabs');
   if(!root) return;
-  root.innerHTML = Object.keys(DUO_TIER_META).map(function(t){
-    var tm = DUO_TIER_META[t];
-    return '<button type="button" class="tier-tab'+(t===selectedDuoTier?' on':'')+'" aria-pressed="'+(t===selectedDuoTier)+'" onclick="selectDuoTier(\''+t+'\')"><span class="ico" aria-hidden="true">'+tm.icon+'</span><span class="lbl">'+tm.label+'</span></button>';
-  }).join('');
+  root.innerHTML = CS_UI.pills(Object.keys(DUO_TIER_META).map(function(t){ return [t, DUO_TIER_META[t].label]; }), selectedDuoTier, 'selectDuoTier');
 }
 function selectDuoTier(t){
   selectedDuoTier = t;
   selectedTpl = null;
-  document.getElementById('create-btn').disabled = true;
+  CS_UI.ctaBar(false);
   renderDuoTierTabs();
   renderTemplateList();
 }
 function renderTemplateList(){
   var root = document.getElementById('tpl-list');
   var list = Object.keys(DUO_TEMPLATES).filter(function(key){ return DUO_TEMPLATES[key].tier===selectedDuoTier; });
-  root.innerHTML = list.map(function(key){
+  var cards = list.map(function(key){
     var t = DUO_TEMPLATES[key];
     var ac = CS_DEFIS.acces(t.besoins, MY_PROF);
-    var off = ac.statut === 'exclu';
-    var cible = (t.perKg && MY_PROF.poids) ? ' · votre objectif : '+CS_DEFIS.duoTarget(t, MY_PROF)+' g' : '';
-    return '<button type="button" class="tpl-opt'+(off?' is-off':'')+'" id="tpl-'+key+'"'+(off?' aria-disabled="true"':' onclick="selectTpl(\''+key+'\')"')+'>'
-      + '<div class="tpl-opt-icon" aria-hidden="true">'+t.icon+'</div>'
-      + '<div><div class="tpl-opt-lbl">'+esc(t.label)+'</div><div class="tpl-opt-sub">'+esc(t.sub+cible)+'</div>'
-      + (off ? '<div class="tpl-opt-why">Pas proposé pour vous : '+esc(ac.raison)+'</div>' : '')
-      + (ac.astuces.length ? '<div class="tpl-opt-tip">💡 '+esc(ac.astuces.join(' '))+'</div>' : '')
-      + '</div></button>';
-  }).join('');
+    var cible = (t.perKg && MY_PROF.poids && !MY_PROF.tca) ? 'votre objectif : '+CS_DEFIS.duoTarget(t, MY_PROF)+' g' : '';
+    return { id:key, tpl:t, label:t.label, sub:t.sub, tier:t.tier, duree:t.windowDays+' jours', statut:ac.statut, raison:ac.raison, astuces:ac.astuces, cible:cible, pick:'selectTpl' };
+  });
+  root.innerHTML = CS_UI.tplList(cards);
+  var n = cards.filter(function(c){ return c.statut !== 'exclu'; }).length;
+  document.getElementById('tpl-count').textContent = n+' défi'+(n>1?'s':'');
 }
 function selectTpl(key){
   selectedTpl = key;
-  document.querySelectorAll('.tpl-opt').forEach(function(el){ el.classList.remove('on'); });
-  document.getElementById('tpl-'+key).classList.add('on');
-  document.getElementById('create-btn').disabled = false;
+  CS_UI.markSelected(key);
+  CS_UI.ctaBar(true, 'Défi à deux', DUO_TEMPLATES[key].label, 'Inviter', 'createChallenge()');
 }
 
 function genCode(){
@@ -428,6 +392,9 @@ async function createChallenge(){
     template_id: selectedTpl, creator_id: USER.id, invite_code: code, status: 'pending'
   }).select().single();
   if(r.error){ toast('❌ '+r.error.message); return; }
+  selectedTpl = null;
+  CS_UI.ctaBar(false);
+  window.scrollTo(0, 0);
   loadMyChallenges();
 }
 
@@ -530,12 +497,19 @@ async function syncProgressForWindow(challenge){
 var METRIC_UNITS = { fibres:'g', protein:'g', veg:'g', ultra_count:' AUT', food_variety_count:' aliments', breakfast_logged:'',
   complete_plate_meals:' repas', legumineuse_meals:' repas', homemade_veg_meals:' repas', structured_meals:' repas',
   complete_breakfast_meals:' petits-déj', complete_week_meals_broad:' repas' };
+var METRIC_NOMS = { veg:'de légumes', fibres:'de fibres', protein:'de protéines', food_variety_count:'' };
+function surTxt(metric, target){
+  if(metric === 'veg' || metric === 'fibres' || metric === 'protein') return 'sur '+Math.round(target)+' g '+METRIC_NOMS[metric];
+  if(metric === 'food_variety_count') return 'sur '+target+' aliments différents';
+  if(metric === 'ultra_count') return 'au plus '+target+' ultra-transformé';
+  return 'sur '+fmtMetricValue(metric, target);
+}
 function fmtMetricValue(metric, value){
   if(metric === 'breakfast_logged') return value>=1 ? 'Noté' : 'Non noté';
   return Math.round(value) + (METRIC_UNITS[metric]||'');
 }
 
-async function evaluateAndRender(challenge, container){
+async function evaluateAndRender(challenge, container, isFirst){
   var tpl = DUO_TEMPLATES[challenge.template_id];
   if(!tpl){ container.innerHTML = ''; return; }
 
@@ -550,7 +524,7 @@ async function evaluateAndRender(challenge, container){
 
   var start = challenge.start_date || todayStr();
   var successCount = 0, missedCount = 0, pendingCount = 0;
-  var dayCells = [];
+  var dayCells = [], dayStates = [];
   var cumulativeTotal = 0;
   var hideNumbers = !!MY_PROF.tca;
   var windowFinal = CS_DEFIS.daysBetween(addDaysStr(start, tpl.windowDays-1), todayStr()) >= CS_DEFIS.GRACE_DAYS;
@@ -586,6 +560,7 @@ async function evaluateAndRender(challenge, container){
       else if(state === 'pending') pendingCount++;
       var dateLbl = new Date(d+'T12:00:00').toLocaleDateString('fr-BE',{weekday:'long', day:'numeric', month:'long'});
       var stateLbl = { ok:'réussi', future:'à venir', today:"aujourd'hui, en cours", missed:'pas encore réussi', pending:'en attente des données' }[state];
+      dayStates.push(state);
       dayCells.push('<div class="chal-day-col"><div class="chal-day '+(state==='today'?'today':state)+'" role="img" aria-label="Jour '+(i+1)+', '+dateLbl+' : '+stateLbl+'">'+(state==='ok'?'✓':state==='pending'?'?':(state==='missed'?'·':''))+'</div><div class="chal-day-lbl" aria-hidden="true">J'+(i+1)+'</div></div>');
     }
   }
@@ -675,121 +650,123 @@ async function evaluateAndRender(challenge, container){
   var partnerTodaySlot = iAmCreator ? todayData.partner : todayData.creator;
 
   var expiryDate = addDaysStr(start, tpl.windowDays-1);
-  var daysLeft = Math.max(0, Math.round((new Date(expiryDate+'T00:00:00') - new Date(todayStr()+'T00:00:00')) / 86400000));
-  // Date précise plutôt qu'un compte à rebours abstrait -- le compte à
-  // rebours reste utile seulement quand l'échéance est proche (<=3 jours).
-  var expiryLbl = daysLeft<=3
-    ? (daysLeft<=0 ? 'Se termine aujourd\'hui' : 'Se termine dans '+daysLeft+' jour'+(daysLeft>1?'s':''))
-    : 'Se termine le '+new Date(expiryDate+'T00:00:00').toLocaleDateString('fr-BE',{day:'numeric',month:'long'});
+  var daysLeftRaw = Math.round((new Date(expiryDate+'T00:00:00') - new Date(todayStr()+'T00:00:00')) / 86400000);
+  var graceLeft = CS_DEFIS.GRACE_DAYS + daysLeftRaw;
+  var expiryLbl = daysLeftRaw < 0 ? 'Résultat définitif dans '+graceLeft+' jour'+(graceLeft>1?'s':'')+', le temps de noter un oubli'
+    : daysLeftRaw === 0 ? 'Dernier jour aujourd’hui' : 'Se termine dans '+daysLeftRaw+' jour'+(daysLeftRaw>1?'s':'');
+  var sans = CS_UI.sansChiffres(MY_PROF);
+  var finished = challenge.status === 'succeeded' || challenge.status === 'failed';
+  var dayIdx = Math.max(0, Math.min(tpl.windowDays-1, CS_DEFIS.daysBetween(start, todayStr())));
+  var illKey = CS_UI.illKey(Object.assign({ id: challenge.template_id }, tpl));
+  var displayedSuccessCount = Math.min(successCount, tpl.requiredDays || successCount);
 
-  // 1) Progression globale -- élément central, une barre + un texte,
-  // avant tout le reste.
-  var progressHtml = '';
-  if(!waitingPartner){
-    if(tpl.mode === 'combined_cumulative'){
-      var cumPct = tpl.dailyTarget>0 ? Math.min(100, Math.round(cumulativeTotal/tpl.dailyTarget*100)) : 0;
-      progressHtml = '<div class="chal-progress-wrap">'
-        + '<div class="chal-progress-lbl">'+fmtMetricValue(tpl.metric,cumulativeTotal)+' sur '+fmtMetricValue(tpl.metric,tpl.dailyTarget)+' (à deux)</div>'
-        + '<div class="chal-progress-track"><div class="chal-progress-fill" style="width:'+cumPct+'%"></div></div>'
-        + '</div>';
-    } else {
-      // Le nombre de jours réussis peut dépasser requiredDays quand la
-      // fenêtre (ex: 10 jours) est plus longue que l'objectif (ex: 7
-      // jours) et que TOUS les jours de la fenêtre sont réussis --
-      // plafonné à l'affichage pour ne jamais montrer "10 jours réussis
-      // sur 7", qui n'a pas de sens même si l'objectif est bien atteint.
-      var displayedSuccessCount = Math.min(successCount, tpl.requiredDays);
-      var progressPct = tpl.requiredDays>0 ? Math.min(100, Math.round(successCount/tpl.requiredDays*100)) : 0;
-      progressHtml = '<div class="chal-progress-wrap">'
-        + '<div class="chal-progress-lbl">'+displayedSuccessCount+' jour'+(displayedSuccessCount>1?'s':'')+' réussi'+(displayedSuccessCount>1?'s':'')+' sur '+tpl.requiredDays+'</div>'
-        + '<div class="chal-progress-track"><div class="chal-progress-fill" style="width:'+progressPct+'%"></div></div>'
-        + '</div>';
-    }
+  // Étapes du sentier : un jour manqué dans la limite des jokers = refuge.
+  var jokersLeft = tolerance;
+  var steps = [];
+  for(var k=0;k<tpl.windowDays;k++){
+    var st0 = dayStates[k] || (addDaysStr(start,k) > todayStr() ? 'future' : 'today');
+    var st = st0 === 'missed' ? (jokersLeft-- > 0 ? 'joker' : 'missed') : st0;
+    steps.push({ label:'J'+(k+1), state:st, aria:'Jour '+(k+1)+' : '+({ok:'réussi',future:'à venir',today:'en cours',missed:'pas cette fois',joker:'refuge, jour de joker',pending:'en attente des repas'}[st]) });
+  }
+  var expiresAt = challenge.created_at ? new Date(challenge.created_at).getTime() + INVITE_EXPIRY_MS : null;
+  var help = tpl.sub + '. ' + (tolerance>0 ? 'Un jour sans peut devenir un refuge, sans faire échouer le défi. ' : '') + 'Un repas oublié peut encore être noté pendant 2 jours.';
+  var srStatus = '<span class="chal-status cs-sr">'+statusLbl+'</span>';
+  var top = document.getElementById('cs-top');
+  var html = '';
+
+  // ── En attente du binôme : l'invitation ──
+  if(waitingPartner){
+    if(isFirst) top.innerHTML = CS_UI.hero({ title: iAmCreator ? 'Invitez votre binôme' : 'Défi en attente', sub:'La place à côté de vous l’attend', back:'dashboard.html', backLabel:'Retour au profil',
+      steps: steps.map(function(x, i){ return { label: i===tpl.windowDays-1 ? 'Jour '+tpl.windowDays : '', state:'future' }; }), who:'wait', at:0 });
+    html = '<div class="cs-card" style="flex-direction:row;align-items:center;padding:12px">'+CS_UI.tile(illKey, 52)
+      + '<span style="display:flex;flex-direction:column;gap:2px"><span class="cs-note">Défi à deux</span><b style="font-size:15px">'+esc(tpl.label)+'</b><span class="cs-note">'+tpl.windowDays+' jours'+(tolerance>0?' · '+tolerance+' jour'+(tolerance>1?'s':'')+' de joker':'')+'</span></span></div>'
+      + srStatus
+      + (iAmCreator ? CS_UI.inviteCard({ code:challenge.invite_code, expiresAt:expiresAt, label:tpl.label, kind:'deux', cancel:'cancelInvite(\''+challenge.id+'\')' }) : '<div class="cs-card"><span class="cs-note">En attente que votre binôme rejoigne le défi.</span></div>');
+    clearTimeout(window.__pollDuo);
+    window.__pollDuo = setTimeout(loadMyChallenges, 15000);
   }
 
-  var duoHtml = waitingPartner ? '' : '<div class="chal-duo">Défi avec <b>'+esc(partnerName)+'</b></div>';
-
-  // 2) Contribution du jour -- point coloré fixe (vous = vert, binôme =
-  // violet), toujours la même couleur d'une carte à l'autre pour rester
-  // repérable sans dépendre uniquement de la couleur (texte en
-  // complément, jamais couleur seule).
-  var todayBlockHtml = '';
-  if(!waitingPartner && challenge.status !== 'succeeded' && challenge.status !== 'failed'){
+  // ── En cours ──
+  else if(challenge.status === 'active'){
+    var pill = tpl.mode === 'combined_cumulative' ? (sans ? 'En route à deux' : Math.round(cumulativeTotal)+' sur '+tpl.dailyTarget+' à deux')
+      : displayedSuccessCount+' étape'+(displayedSuccessCount>1?'s':'')+' franchie'+(displayedSuccessCount>1?'s':'')+' ensemble';
+    if(isFirst) top.innerHTML = CS_UI.hero({ title:'Défi à deux', sub:'Avec '+partnerName+' · jour '+(dayIdx+1)+' sur '+tpl.windowDays, back:'dashboard.html', backLabel:'Retour au profil',
+      steps:steps, who:'duo', at:dayIdx, partnerAhead: !!(partnerTodaySlot && partnerTodaySlot.met), pill:pill, help:help });
+    var target = CS_DEFIS.duoTarget(tpl, MY_PROF);
+    var unit = METRIC_UNITS[tpl.metric] || '';
+    var rings = '';
     if(tpl.mode === 'individual'){
-      todayBlockHtml = '<div class="chal-today-lbl">Aujourd\'hui</div><div class="chal-today">'
-        + '<div class="chal-today-row"><span class="chal-today-dot me"></span><span class="chal-today-name">Vous</span><span class="chal-today-val'+(myTodaySlot?'':' pending')+'">'+(myTodaySlot ? (myTodaySlot.met?'Validé ✓':(hideNumbers || tpl.metric==='breakfast_logged' ? 'En cours' : fmtMetricValue(tpl.metric,myTodaySlot.value)+' sur '+fmtMetricValue(tpl.metric, CS_DEFIS.duoTarget(tpl, MY_PROF)))) : 'Pas encore')+'</span></div>'
-        + '<div class="chal-today-row"><span class="chal-today-dot partner"></span><span class="chal-today-name">'+esc(partnerName)+'</span><span class="chal-today-val'+(partnerTodaySlot&&partnerTodaySlot.met?'':' pending')+'">'+(partnerTodaySlot ? (partnerTodaySlot.met?'Validé ✓':'En cours') : 'Pas encore noté')+'</span></div>'
-        + '</div>';
-    } else if(tpl.mode === 'combined_cumulative'){
-      // Pas de "cible du jour" ici (la cible porte sur toute la semaine,
-      // voir progressHtml) -- juste la contribution du jour de chacun.
-      var myValC = myTodaySlot ? myTodaySlot.value : 0;
-      var partnerValC = partnerTodaySlot ? partnerTodaySlot.value : 0;
-      todayBlockHtml = '<div class="chal-today-lbl">Aujourd\'hui</div><div class="chal-today">'
-        + '<div class="chal-today-row"><span class="chal-today-dot me"></span><span class="chal-today-name">Vous</span><span class="chal-today-val'+(myTodaySlot?'':' pending')+'">'+(myTodaySlot ? fmtMetricValue(tpl.metric,myValC) : 'Pas encore')+'</span></div>'
-        + '<div class="chal-today-row"><span class="chal-today-dot partner"></span><span class="chal-today-name">'+esc(partnerName)+'</span><span class="chal-today-val'+(partnerTodaySlot?'':' pending')+'">'+(partnerTodaySlot ? fmtMetricValue(tpl.metric,partnerValC) : 'Pas encore')+'</span></div>'
-        + '</div>';
+      var myV = myTodaySlot ? myTodaySlot.value : 0, myMet = !!(myTodaySlot && myTodaySlot.met);
+      var isBin = tpl.metric === 'breakfast_logged';
+      var myPct = tpl.comparator === 'lte' ? (myTodaySlot ? 1 : 0) : (target>0 ? myV/target : 0);
+      rings = CS_UI.ring({ name:'Vous', pct: myMet ? 1 : myPct, done:myMet,
+          center: (sans || isBin || tpl.comparator==='lte') ? '' : Math.round(myV)+(unit==='g'?' g':''),
+          detail: myMet ? 'Objectif atteint' : (sans || isBin ? (myV>0?'Bien parti':'Pas encore') : surTxt(tpl.metric, target)),
+          aria:'Vous : '+(myMet ? 'objectif du jour atteint' : (sans||isBin ? 'en cours' : fmtMetricValue(tpl.metric,myV)+' sur '+fmtMetricValue(tpl.metric,target))) })
+        + CS_UI.ring({ name:partnerName, partner:true, pct: partnerTodaySlot && partnerTodaySlot.met ? 1 : 0, done: !!(partnerTodaySlot && partnerTodaySlot.met),
+          center:'', detail: partnerTodaySlot ? (partnerTodaySlot.met ? 'Objectif atteint' : 'En cours') : 'Pas encore noté',
+          aria: partnerName+' : '+(partnerTodaySlot ? (partnerTodaySlot.met ? 'objectif du jour atteint' : 'en cours') : 'pas encore noté') });
+    } else if(tpl.mode === 'combined'){
+      var tot = (myTodaySlot?myTodaySlot.value:0) + (partnerTodaySlot?partnerTodaySlot.value:0), reached = tot >= tpl.dailyTarget;
+      rings = CS_UI.ring({ name:'À deux', pct: reached ? 1 : tot/tpl.dailyTarget, done:reached, center: sans ? '' : Math.round(tot)+(unit==='g'?' g':''),
+        detail: reached ? 'Objectif commun atteint' : (sans ? 'En route' : surTxt(tpl.metric, tpl.dailyTarget)+' à deux'),
+        aria: 'Objectif commun du jour : '+(reached ? 'atteint' : (sans ? 'en cours' : fmtMetricValue(tpl.metric,tot)+' sur '+fmtMetricValue(tpl.metric,tpl.dailyTarget)))+(partnerTodaySlot?'':', '+partnerName+' n’a encore rien noté') });
     } else {
-      var myVal = myTodaySlot ? myTodaySlot.value : 0;
-      var partnerVal = partnerTodaySlot ? partnerTodaySlot.value : 0;
-      var totalVal = myVal + partnerVal;
-      var reached = totalVal >= tpl.dailyTarget;
-      // Seul le total commun est affiché : jamais les chiffres de chacun
-      // côte à côte (promesse « sans chiffres comparés »).
-      todayBlockHtml = '<div class="chal-today-lbl">Aujourd\'hui</div>'
-        + '<div class="chal-total-block'+(reached?' reached':'')+'">'
-          + '<div class="chal-total-lbl">Objectif commun du jour</div>'
-          + (hideNumbers ? '' : '<div class="chal-total-val">'+fmtMetricValue(tpl.metric, totalVal)+' sur '+fmtMetricValue(tpl.metric, tpl.dailyTarget)+'</div>')
-          + '<div class="chal-total-sub">'+(reached ? 'Objectif atteint aujourd\'hui' : 'Pas encore atteint aujourd\'hui')+(partnerTodaySlot ? '' : ' · '+esc(partnerName)+' n\'a encore rien noté')+'</div>'
-        + '</div>';
+      var cp = tpl.dailyTarget>0 ? cumulativeTotal/tpl.dailyTarget : 0;
+      rings = CS_UI.ring({ name:'Cette semaine, à deux', pct:cp, done: cp>=1, center: sans ? '' : Math.round(cumulativeTotal)+' / '+tpl.dailyTarget,
+        detail: (myTodaySlot && myTodaySlot.value ? 'Vous : '+Math.round(myTodaySlot.value)+' aujourd’hui' : 'Rien noté aujourd’hui') + ' · '+expiryLbl,
+        aria: 'Total de la semaine à deux : '+Math.round(cumulativeTotal)+' sur '+tpl.dailyTarget });
     }
+    var addLbl = /veg|plate|structured|homemade/.test(tpl.metric) ? 'Ajouter des légumes' : tpl.metric==='breakfast_logged'||/breakfast/.test(tpl.metric) ? 'Noter mon petit-déjeuner' : 'Ajouter un repas';
+    html = '<div class="cs-card"><div class="cs-row"><h2 class="cs-h2">Aujourd’hui</h2>'
+      + (MY_PROF.tca ? '' : '<button type="button" class="cs-chip-toggle" aria-pressed="'+sans+'" onclick="CS_UI.toggleSansChiffres(); loadMyChallenges()">Sans chiffres</button>')
+      + '</div><div class="cs-rings">'+rings+'</div>'
+      + '<a class="cs-btn block" href="dashboard.html#ajouter">'+CS_UI.ICON.plus+addLbl+'</a></div>'
+      + srStatus + '<span class="chal-progress-lbl cs-sr">'+(tpl.mode==='combined_cumulative' ? fmtMetricValue(tpl.metric,cumulativeTotal)+' sur '+fmtMetricValue(tpl.metric,tpl.dailyTarget)+' (à deux)' : displayedSuccessCount+' jour'+(displayedSuccessCount>1?'s':'')+' réussi'+(displayedSuccessCount>1?'s':'')+' sur '+tpl.requiredDays)+'</span>'
+      + '<button type="button" class="cs-btn orange block chal-cheer-btn" data-name="'+esc(partnerName)+'" onclick="sendCheer(this.dataset.name, this)">'+CS_UI.ICON.clap+'<span class="lbl">Encourager '+esc(partnerName)+'</span></button>'
+      + (tpl.mode === 'combined_cumulative' ? '' : CS_UI.stepsCard('Les étapes', steps, (tolerance>0 ? CS_UI.legendJoker(tolerance) : '') + (pendingCount ? CS_UI.legendPending(partnerName) : '') + '<span>'+CS_UI.esc(expiryLbl)+'</span>'))
+      + (ac0.astuces.length ? '<div class="cs-note" style="padding:0 4px">'+esc(ac0.astuces.join(' '))+'</div>' : '')
+      + '<button type="button" class="cs-link chal-abandon" onclick="abandonDuoChallenge(\''+challenge.id+'\')">Abandonner ce défi</button>'
+      + (IS_ADMIN ? renderDuoSimPanel(challenge, tpl, start) : '');
   }
 
-  var daysBlockHtml = '';
-  if(!waitingPartner){
-    if(tpl.mode === 'combined_cumulative'){
-      daysBlockHtml = (challenge.status==='succeeded' || challenge.status==='failed') ? '' : '<div class="chal-expiry">&#128337; '+expiryLbl+'</div>';
-    } else {
-      daysBlockHtml = '<div class="chal-days-lbl">Progression jour par jour'+(tolerance>0?' · '+tolerance+' jour de joker':'')+'</div><div class="chal-days">'+dayCells.join('')+'</div>'
-        + (pendingCount ? '<div class="chal-note">« ? » : les données de ce jour ne sont pas encore complètes. Un repas oublié peut encore être noté jusqu\'à 2 jours après.</div>' : '')
-        + (challenge.status==='succeeded' || challenge.status==='failed' ? '' : '<div class="chal-expiry">&#128337; '+expiryLbl+'</div>');
-    }
+  // ── Terminé : sommet, refuge ou annulation ──
+  else {
+    var ok = challenge.status === 'succeeded';
+    var title = ok ? 'Sommet atteint à deux !' : isCancelled ? 'Défi arrêté' : 'Une belle montée ensemble';
+    var sub = ok ? tpl.label+' · avec '+partnerName
+      : isCancelled ? (iAbandoned ? 'Vous avez arrêté ce défi.' : partnerName+' a arrêté le défi.')
+      : (tpl.mode==='combined_cumulative' ? 'Vous avez fait un beau bout de chemin avec '+partnerName : 'Vous avez franchi '+displayedSuccessCount+' étape'+(displayedSuccessCount>1?'s':'')+' sur '+tpl.windowDays+' avec '+partnerName);
+    if(isFirst) top.innerHTML = CS_UI.heroEnd({ ok:ok, duo:true, title:title, sub:sub, back:'dashboard.html' });
+    var jokersUsed = Math.min(tolerance, missedCount);
+    var stats = tpl.mode === 'combined_cumulative'
+      ? [[sans ? '✓' : Math.round(cumulativeTotal)+' / '+tpl.dailyTarget, 'à deux'], [tpl.windowDays, 'jours de défi'], [esc(partnerName), 'votre binôme']]
+      : [[displayedSuccessCount+' sur '+tpl.windowDays, 'étapes réussies'], [jokersUsed, 'refuge'+(jokersUsed>1?'s':'')+' utilisé'+(jokersUsed>1?'s':'')], [successCount, 'jours réussis ensemble']];
+    html = srStatus + (isCancelled ? '<div class="cs-card"><span class="cs-note">'+(iAbandoned ? 'Le défi est annulé pour vous deux. Vous pouvez en choisir un autre quand vous voulez.' : 'Pas de souci : '+esc(partnerName)+' a dû s’arrêter. Vous pouvez relancer un défi, avec '+esc(partnerName)+' ou quelqu’un d’autre.')+'</span></div>'
+        : '<div class="cs-stats">'+stats.map(function(x){ return '<div class="cs-stat"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>'; }).join('')+'</div>')
+      + (ok ? '<div class="cs-card" style="flex-direction:row;align-items:center;gap:14px"><span class="cs-medal" style="background:'+CS_UI.tint(illKey)+'">'+CS_UI.ill(illKey, 44)+'</span>'
+            + '<span style="display:flex;flex-direction:column;gap:3px"><span class="cs-label" style="color:#a5531f">Nouveau dans votre carnet</span><b style="font-family:Lora,Georgia,serif;font-size:18px">'+esc(tpl.label)+'</b><span class="cs-note">Avec '+esc(partnerName)+'</span></span></div>'
+            + '<a class="cs-btn block" href="carnet.html">Voir mon carnet</a>'
+          : isCancelled ? ''
+          : '<div class="cs-card" style="gap:6px"><span class="cs-label">La prochaine fois</span><b style="font-size:15px">Un défi plus doux, à votre rythme</b><span class="cs-note">Les étapes réussies comptent. Le palier « Facile » garde toujours un jour de refuge.</span></div>')
+      + '<button type="button" class="cs-btn light block" onclick="selectDuoTier(\'easy\'); document.getElementById(\'create-join-sections\').scrollIntoView({behavior:\'smooth\'})">Choisir un autre défi</button>';
   }
 
-  var expiresAt = challenge.created_at ? new Date(new Date(challenge.created_at).getTime() + INVITE_EXPIRY_MS) : null;
-  var codeHtml = (waitingPartner && iAmCreator) ? '<div class="chal-code-row"><span class="chal-code">'+esc(challenge.invite_code)+'</span>'
-      + '<button type="button" class="code-copy-btn" data-code="'+esc(challenge.invite_code)+'" onclick="copyInviteCode(this.dataset.code)">📋 Copier le code</button></div>'
-      + (expiresAt ? '<div class="chal-note">Envoyez ce code à votre binôme. Valable jusqu\'à '+expiresAt.toLocaleTimeString('fr-BE',{hour:'2-digit',minute:'2-digit'})+'.</div>' : '') : '';
-  var subHtml = waitingPartner ? 'En attente que votre binôme rejoigne le défi.'
-    : isCancelled ? (iAbandoned ? 'Vous avez abandonné ce défi.' : esc(partnerName)+' a abandonné le défi — celui-ci est annulé.')
-    : esc(tpl.sub);
-
-  container.innerHTML = '<div class="chal-card'+(challenge.status==='active'?' is-active':'')+(justSucceeded?' just-succeeded':'')+(justFailed?' just-failed':'')+'">'
-    + '<div class="chal-hdr"><span class="chal-title">'+tpl.icon+' '+esc(tpl.label)+'</span><span class="chal-status '+displayStatus+(justSucceeded?' just-fresh':'')+'">'+statusLbl+'</span></div>'
-    + '<div class="chal-sub">'+subHtml+'</div>'
-    + codeHtml
-    + (ac0.astuces.length && challenge.status==='active' ? '<div class="chal-note">💡 '+esc(ac0.astuces.join(' '))+'</div>' : '')
-    + duoHtml
-    + progressHtml
-    + todayBlockHtml
-    + daysBlockHtml
-    + (challenge.status === 'active' ? '<button type="button" class="chal-cheer-btn" data-name="'+esc(partnerName)+'" onclick="sendCheer(this.dataset.name)">&#128079; Encourager '+esc(partnerName)+'</button>' : '')
-    + (challenge.status==='active' ? '<button type="button" class="chal-abandon" onclick="abandonDuoChallenge(\''+challenge.id+'\')">Abandonner ce défi</button>' : '')
-    // "En attente" ne se débloquait qu'après 10 minutes (expiration
-    // automatique) ou jamais si le créateur ne repasse pas sur CETTE page
-    // précise -- un bouton manuel évite de rester coincé si le partenaire
-    // ne rejoint jamais. Signalé le 2026-09-10.
-    + (waitingPartner && iAmCreator ? '<button type="button" class="chal-abandon" onclick="cancelInvite(\''+challenge.id+'\')">Annuler l\'invitation</button>' : '')
-    + (IS_ADMIN && challenge.status==='active' ? renderDuoSimPanel(challenge, tpl, start) : '')
-    + '</div>';
+  container.innerHTML = '<div class="chal-card cs-chal">'+html+'</div>';
+  var card = container.firstChild;
+  if(justSucceeded) card.classList.add('just-succeeded');
+  if(justFailed) card.classList.add('just-failed');
 }
 
 // Aucune messagerie interne à l'app pour l'instant -- plutôt que de
 // promettre une notification qui n'arriverait jamais au binôme, on
 // prépare un message prêt à copier/partager (via le presse-papiers natif),
 // que la personne peut envoyer par le canal de son choix (SMS, message...).
-function sendCheer(partnerName){
+function sendCheer(partnerName, btn){
+  CS_UI.bravo(btn);
+  if(btn){ var l = btn.querySelector('.lbl'); if(l) l.textContent = 'Bravo envoyé à '+partnerName; }
   var msg = '👏 Bravo pour notre défi Cap Santé, ' + partnerName + ' ! On continue ensemble 💪';
+  if(navigator.share){ navigator.share({ title:'Cap Santé', text:msg }).catch(function(){}); return; }
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(msg).then(function(){ toast('✅ Message copié — collez-le où vous voulez l\'envoyer'); })
       .catch(function(){ toast(msg); });
@@ -861,12 +838,9 @@ async function hasActiveChallengeInOtherModes(){
 // visible (déjà non-cliquable, "active"). Même logique dupliquée sur
 // defis-solo.html/combat.html pour leur propre mode.
 function applyModeLock(locked){
-  var solo = document.getElementById('mode-link-solo');
-  var duel = document.getElementById('mode-link-duel');
-  var note = document.getElementById('mode-locked-note');
-  if(solo) solo.style.display = locked ? 'none' : '';
-  if(duel) duel.style.display = locked ? 'none' : '';
-  if(note) note.style.display = locked ? 'block' : 'none';
+  var nav = document.getElementById('cs-nav');
+  if(nav) nav.style.display = locked ? 'none' : '';
+  if(locked) CS_UI.ctaBar(false);
 }
 
 // Un défi réussi/échoué ne doit pas rester affiché indéfiniment dans "Mes
@@ -892,7 +866,8 @@ async function loadMyChallenges(){
   var visibleList = list.filter(function(c){ return isChallengeStillVisible(c, hasBlockingHere); });
 
   if(!visibleList.length){
-    root.innerHTML = '<div class="empty">Aucun défi pour l\'instant — créez-en un ou rejoignez celui d\'un proche avec un code.</div>';
+    document.getElementById('cs-top').innerHTML = CS_UI.pageHeader('Défis', 'Avancer à son rythme, seul ou à deux', 'dashboard.html', 'Retour au profil');
+    root.innerHTML = '';
     updateCreateJoinAvailability(hasBlocking);
     return;
   }
@@ -905,12 +880,13 @@ async function loadMyChallenges(){
     if(c.status === 'active'){
       await syncProgressForWindow(c);
     }
-    await evaluateAndRender(c, el);
+    await evaluateAndRender(c, el, i === 0);
     await notifyCreatorIfPartnerJoined(c);
   }
 
   var stillBlockingHere = visibleList.some(function(c){ return c.status === 'pending' || c.status === 'active'; });
   updateCreateJoinAvailability(stillBlockingHere || (!hasBlockingHere && hasBlocking));
+  if(stillBlockingHere) document.getElementById('blocked-msg').style.display = 'none';
 }
 
 // Prévient le créateur (une seule fois, à la première ouverture de la
@@ -935,15 +911,30 @@ async function notifyCreatorIfPartnerJoined(challenge){
 // test (avance du temps, remplir/vider ses jours) restent réservés aux admins.
 var IS_ADMIN = false;
 sb.auth.getSession().then(function(r){
-  if(!r.data || !r.data.session){ window.location.href='index.html'; return; }
+  if(!r.data || !r.data.session){ CS_UI.pendingCode(); window.location.href='index.html'; return; }
   USER = r.data.session.user;
   sb.from('profiles').select('role').eq('id',USER.id).single().then(function(res){
     IS_ADMIN = !!(res.data && res.data.role === 'admin');
     CS_DEFIS.myProfile(sb, USER.id).then(function(p){
       MY_PROF = p || {};
+      document.getElementById('cs-nav').innerHTML = '<div style="display:flex;flex-direction:column;gap:12px">'+CS_UI.seg('deux')+CS_UI.carnetLink()+'</div>';
+      document.getElementById('join-zone').innerHTML = CS_UI.joinCard('joinChallenge', 'deux');
       renderDuoTierTabs();
       renderTemplateList();
-      loadMyChallenges();
+      loadMyChallenges().then(function(){
+        // Lien d'invitation reçu (defis.html?code=…) : on propose de rejoindre tout de suite.
+        var code = CS_UI.pendingCode();
+        if(!code) return;
+        CS_UI.clearPendingCode();
+        var inp = document.getElementById('join-code-input');
+        if(inp && document.getElementById('create-join-sections').style.display !== 'none'){
+          inp.value = code;
+          inp.closest('.cs-card').scrollIntoView({ block:'center' });
+          joinChallenge();
+        } else {
+          toast('Un défi est déjà en cours : terminez-le avant d’en rejoindre un nouveau.');
+        }
+      });
     });
   });
 });

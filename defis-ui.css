@@ -1,0 +1,189 @@
+/* ════════════════════════════════════════════════════════════════════
+   Cap Santé · Habillage des défis (seul, à deux, duel, carnet)
+   Repris de la maquette « Accueil de l'app Cap Santé » (écrans 15 à 21) :
+   fond crème, montagne de nuit, Lora + Inter, vert forêt, orange sentier.
+   Vous = orange, binôme = violet, partout.
+   ════════════════════════════════════════════════════════════════════ */
+:root {
+  --cs-bg:#f5f3ee; --cs-ink:#1a1916; --cs-muted:#5c5852; --cs-line:rgba(26,25,22,0.08); --cs-line2:rgba(26,25,22,0.14);
+  --cs-green:#2d4f1c; --cs-green2:#4a7a3a; --cs-green-l:#e3ead9; --cs-orange:#e8935a; --cs-orange-l:#f8e3d3;
+  --cs-night:#13241a; --cs-night2:#1f3a24; --cs-cream:#f3efe6; --cs-cream2:#c9c4b8;
+  --cs-violet:#6b4fa0; --cs-violet2:#9b82c9; --cs-violet-l:#efeaf7; --cs-sand:#ece7dd;
+}
+html, body { background:var(--cs-bg) !important; }
+body { color:var(--cs-ink); padding-bottom:110px !important; }
+.topbar { display:none !important; }
+.wrap { max-width:640px; margin:0 auto; padding:16px 16px 24px !important; display:flex; flex-direction:column; gap:14px; }
+.wrap > * { margin-bottom:0 !important; }
+.wrap > [hidden], .wrap > [style*="display: none"], .wrap > [style*="display:none"] { display:none !important; }
+
+/* En-tête clair (aucun défi en cours) */
+.cs-page-hd { max-width:640px; margin:0 auto; display:flex; align-items:center; gap:12px; padding:max(20px, env(safe-area-inset-top)) 16px 0; }
+.cs-back { width:44px; height:44px; box-sizing:border-box; border-radius:999px; background:#fff; border:1px solid rgba(26,25,22,0.1); display:flex; align-items:center; justify-content:center; flex-shrink:0; color:var(--cs-ink); }
+.cs-back.dark { background:transparent; border-color:#6b7a6e; color:var(--cs-cream); }
+.cs-h1 { margin:0; font-family:'Lora',Georgia,serif; font-weight:700; font-size:24px; line-height:1.2; }
+.cs-sub { font-size:13px; color:var(--cs-muted); }
+.cs-h2 { margin:0; font-family:'Lora',Georgia,serif; font-weight:600; font-size:17px; }
+
+/* Seul / À deux / Duel */
+.cs-seg { display:flex; gap:6px; padding:4px; border-radius:999px; background:var(--cs-sand); }
+.cs-seg a { flex:1; min-height:44px; border-radius:999px; display:flex; align-items:center; justify-content:center; font:500 13px 'Inter',sans-serif; color:var(--cs-muted); text-decoration:none; }
+.cs-seg a[aria-current="page"] { background:#fff; color:var(--cs-ink); font-weight:600; box-shadow:0 2px 6px rgba(26,25,22,0.08); }
+
+.cs-carnet { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:18px; background:var(--cs-night); color:var(--cs-cream); text-decoration:none; }
+.cs-carnet b { display:block; font-size:15px; font-weight:600; }
+.cs-carnet small { display:block; font-size:12px; color:var(--cs-cream2); margin-top:2px; }
+
+/* Liste des défis */
+.cs-list-hd { display:flex; align-items:baseline; justify-content:space-between; }
+.cs-pills { display:flex; gap:8px; flex-wrap:wrap; }
+.cs-pills button { min-height:40px; padding:0 14px; border-radius:999px; border:1px solid var(--cs-line2); background:#fff; font:600 13px 'Inter',sans-serif; color:var(--cs-ink); cursor:pointer; }
+.cs-pills button[aria-pressed="true"] { background:var(--cs-green); border-color:var(--cs-green); color:#fff; }
+.tpl-opt { width:100%; box-sizing:border-box; display:flex !important; gap:12px; align-items:center; padding:12px !important; margin:0 0 10px !important; border-radius:20px !important; background:#fff !important; border:1px solid var(--cs-line) !important; cursor:pointer; text-align:left; font:inherit; color:var(--cs-ink); }
+.tpl-opt:hover { border-color:rgba(232,147,90,0.6) !important; }
+.tpl-opt.on { border:2px solid var(--cs-orange) !important; box-shadow:0 6px 18px rgba(232,147,90,0.22); padding:11px !important; background:#fff !important; }
+.tpl-opt.is-off { opacity:1; background:var(--cs-bg) !important; cursor:default; }
+.cs-tile { width:64px; height:64px; border-radius:16px; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.tpl-opt.is-off .cs-tile { opacity:.55; filter:grayscale(.6); }
+.cs-tpl-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:4px; }
+.cs-tpl-name { font-size:15px; line-height:20px; font-weight:600; }
+.cs-tpl-sub { font-size:12px; line-height:17px; color:var(--cs-muted); }
+.cs-tpl-meta { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:12px; color:var(--cs-muted); }
+.cs-pips { display:inline-flex; gap:3px; }
+.cs-pips i { width:7px; height:7px; border-radius:999px; background:#d9d2c4; }
+.cs-pips i.on { background:var(--cs-green2); }
+.cs-pour { font-size:11px; font-weight:700; color:var(--cs-green); background:var(--cs-green-l); padding:3px 8px; border-radius:999px; }
+.cs-tip { font-size:12px; line-height:17px; color:#3f6a31; }
+.cs-why { font-size:12px; line-height:17px; color:var(--cs-muted); }
+.cs-excl { border-radius:18px; background:var(--cs-sand); }
+.cs-excl > summary { list-style:none; min-height:52px; padding:0 16px; display:flex; align-items:center; gap:10px; font:600 13px 'Inter',sans-serif; color:var(--cs-muted); cursor:pointer; }
+.cs-excl > summary::-webkit-details-marker { display:none; }
+.cs-excl > summary .chev { margin-left:auto; transition:transform .2s; }
+.cs-excl[open] > summary .chev { transform:rotate(90deg); }
+.cs-excl-body { padding:0 12px 2px; }
+.cs-dur { display:flex; gap:8px; flex-wrap:wrap; align-items:center; font-size:13px; color:var(--cs-muted); }
+
+/* Barre d'action en bas */
+.cs-cta-bar { position:fixed; left:0; right:0; bottom:0; z-index:90; background:#fff; border-top:1px solid var(--cs-line); padding:12px 16px max(14px, env(safe-area-inset-bottom)); }
+.cs-cta-in { max-width:640px; margin:0 auto; display:flex; align-items:center; gap:12px; }
+.cs-cta-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.cs-cta-txt small { font-size:12px; color:var(--cs-muted); }
+.cs-cta-txt b { font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+
+/* Boutons */
+.cs-btn { min-height:48px; padding:0 18px; border-radius:999px; border:none; background:var(--cs-green); color:#fff; display:inline-flex; align-items:center; justify-content:center; gap:8px; font:600 14px 'Inter',sans-serif; text-decoration:none; cursor:pointer; }
+.cs-btn.block { width:100%; display:flex; }
+.cs-btn:disabled { opacity:.5; cursor:not-allowed; }
+.cs-btn.light { background:#fff; color:var(--cs-ink); border:1px solid var(--cs-line2); }
+.cs-btn.orange { background:var(--cs-orange); color:var(--cs-ink); min-height:52px; font-size:15px; position:relative; }
+.cs-btn.orange.sent { background:var(--cs-green-l); }
+.cs-link { min-height:44px; padding:0 8px; border:none; background:none; font:500 13px 'Inter',sans-serif; color:var(--cs-muted); text-decoration:underline; cursor:pointer; align-self:center; }
+
+.cs-card { padding:16px; border-radius:20px; background:#fff; border:1px solid var(--cs-line); display:flex; flex-direction:column; gap:12px; }
+.cs-row { display:flex; align-items:center; gap:12px; }
+.cs-note { font-size:12px; line-height:17px; color:var(--cs-muted); }
+.cs-label { font-size:12px; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:var(--cs-muted); }
+
+/* Montagne (en-tête sombre) */
+.cs-hero { position:relative; max-width:640px; margin:0 auto; height:330px; background:var(--cs-night); color:var(--cs-cream); overflow:hidden; }
+@media (min-width:640px){ .cs-hero { border-radius:0 0 24px 24px; } }
+.cs-hero.tall { height:400px; }
+.cs-hero > svg { position:absolute; inset:0; width:100%; height:100%; }
+.cs-hero-top { position:relative; display:flex; align-items:center; gap:12px; padding:max(20px, env(safe-area-inset-top)) 16px 0; }
+.cs-hero-top .cs-sub { color:var(--cs-cream2); }
+.cs-help-btn { width:44px; height:44px; box-sizing:border-box; border-radius:999px; border:1px solid #6b7a6e; background:transparent; color:var(--cs-cream); font:700 16px 'Inter',sans-serif; cursor:pointer; flex-shrink:0; margin-left:auto; }
+.cs-help { position:absolute; left:16px; right:16px; top:76px; padding:12px 14px; border-radius:16px; background:#fff; color:var(--cs-ink); font-size:13px; line-height:19px; box-shadow:0 10px 24px rgba(0,0,0,0.25); z-index:2; }
+.cs-pill { position:absolute; right:16px; bottom:18px; padding:8px 12px; border-radius:14px; background:rgba(14,21,16,0.72); font-size:13px; font-weight:600; }
+.cs-hero-center { position:absolute; left:16px; right:16px; top:80px; display:flex; flex-direction:column; align-items:center; gap:4px; text-align:center; }
+.cs-hero-center h1 { font-size:28px; }
+
+/* Anneaux du jour */
+.cs-rings { display:flex; gap:8px; }
+.cs-ring { flex:1; display:flex; flex-direction:column; align-items:center; gap:6px; padding:6px 0; text-align:center; }
+.cs-ring-c { position:relative; width:88px; height:88px; }
+.cs-ring-c > span { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-size:18px; font-weight:700; }
+.cs-who { display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600; }
+.cs-who i { width:9px; height:9px; border-radius:999px; background:var(--cs-orange); }
+.cs-who i.p { background:var(--cs-violet); }
+.cs-chip-toggle { min-height:36px; padding:0 12px; border-radius:999px; border:1px solid var(--cs-line2); background:#fff; font:600 12px 'Inter',sans-serif; color:var(--cs-ink); cursor:pointer; margin-left:auto; }
+.cs-chip-toggle[aria-pressed="true"] { background:var(--cs-green); border-color:var(--cs-green); color:#fff; }
+
+/* Étapes */
+.cs-steps { display:flex; justify-content:space-between; gap:4px; }
+.cs-step { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; flex:1; }
+.cs-step-dot { width:40px; height:40px; box-sizing:border-box; border-radius:999px; background:#fff; border:2px solid #d9d2c4; display:flex; align-items:center; justify-content:center; }
+.cs-step.ok .cs-step-dot { background:var(--cs-green2); border:none; }
+.cs-step.today .cs-step-dot { border:3px solid var(--cs-orange); }
+.cs-step.today .cs-step-dot::after { content:''; width:12px; height:12px; border-radius:999px; background:var(--cs-orange); }
+.cs-step.pending .cs-step-dot { border:2px dashed var(--cs-violet2); }
+.cs-step.joker .cs-step-dot { border:2px solid var(--cs-green2); background:var(--cs-green-l); }
+.cs-step b { font-size:12px; font-weight:600; }
+.cs-step small { font-size:11px; color:var(--cs-muted); text-align:center; }
+.cs-legend { display:flex; flex-wrap:wrap; gap:6px 14px; padding-top:10px; border-top:1px solid #f0ece4; font-size:12px; color:var(--cs-muted); }
+.cs-legend span { display:inline-flex; align-items:center; gap:6px; }
+@media (max-width:360px){ .cs-step-dot { width:34px; height:34px; } }
+
+/* Duel : joueurs et rangées de jours */
+.cs-players { display:flex; gap:10px; }
+.cs-player { flex:1; min-width:0; padding:12px; border-radius:16px; background:#fbefe5; display:flex; align-items:center; gap:10px; }
+.cs-player.p { background:var(--cs-violet-l); }
+.cs-av { width:40px; height:40px; border-radius:999px; background:var(--cs-orange); color:#fff; display:flex; align-items:center; justify-content:center; font-family:'Lora',Georgia,serif; font-weight:700; font-size:17px; flex-shrink:0; }
+.cs-player.p .cs-av { background:var(--cs-violet); }
+.cs-player small { display:block; font-size:12px; color:var(--cs-muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.cs-player b { display:block; font-family:'Lora',Georgia,serif; font-weight:700; font-size:18px; white-space:nowrap; }
+.cs-dayrow { display:flex; align-items:center; gap:6px; }
+.cs-dayrow > b { width:58px; font-size:12px; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex-shrink:0; }
+.cs-day { flex:1; height:36px; box-sizing:border-box; border-radius:10px; background:#fff; border:2px solid var(--cs-sand); display:flex; align-items:center; justify-content:center; font-size:11px; color:var(--cs-muted); }
+.cs-day.ok { background:var(--cs-orange); border:none; }
+.cs-day.ok.p { background:var(--cs-violet); }
+.cs-day.wait { border:2px dashed #b9a6dc; }
+
+/* Invitation */
+.cs-code { display:flex; gap:6px; }
+.cs-code span { flex:1; height:52px; border-radius:12px; background:var(--cs-bg); border:1px solid rgba(26,25,22,0.1); display:flex; align-items:center; justify-content:center; font-family:'Lora',Georgia,serif; font-weight:700; font-size:24px; }
+.cs-bar { height:6px; border-radius:999px; background:var(--cs-sand); overflow:hidden; }
+.cs-bar > i { display:block; height:100%; border-radius:999px; background:var(--cs-orange); transition:width 1s linear; }
+.cs-qr { width:96px; height:96px; flex-shrink:0; background:#fff; border-radius:12px; padding:4px; box-sizing:border-box; }
+.cs-qr svg { width:100%; height:100%; display:block; }
+.cs-join { display:flex; gap:8px; }
+.cs-join input { flex:1; min-width:0; min-height:48px; padding:0 14px; border:1px solid var(--cs-line2); border-radius:14px; font:600 17px 'Inter',sans-serif; text-transform:uppercase; letter-spacing:3px; text-align:center; background:#fff; }
+
+/* Fin et carnet */
+.cs-stats { display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; }
+.cs-stat { padding:12px; border-radius:16px; background:#fff; border:1px solid var(--cs-line); display:flex; flex-direction:column; gap:4px; }
+.cs-stat b { font-size:17px; font-weight:700; }
+.cs-stat.big b { font-family:'Lora',Georgia,serif; font-size:20px; }
+.cs-stat.dark { background:var(--cs-night); color:var(--cs-cream); border:none; }
+.cs-stat span { font-size:12px; line-height:16px; color:var(--cs-muted); }
+.cs-stat.dark span { color:var(--cs-cream2); }
+.cs-medal { width:72px; height:72px; box-sizing:border-box; border-radius:999px; border:4px solid var(--cs-orange); display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+.cs-badges { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:10px; }
+@media (min-width:560px){ .cs-badges { grid-template-columns:repeat(3, minmax(0, 1fr)); } }
+.cs-badge { padding:14px 12px; border-radius:20px; background:#fff; border:1px solid var(--cs-line); display:flex; flex-direction:column; align-items:center; gap:8px; text-align:center; }
+.cs-badge .cs-medal { width:76px; height:76px; }
+.cs-badge.locked { background:transparent; border:2px dashed #d9d2c4; }
+.cs-badge.locked .cs-medal { border:2px dashed #c9c3b7; background:var(--cs-sand) !important; }
+.cs-badge.locked .cs-medal svg { opacity:.45; }
+.cs-badge b { font-size:14px; line-height:19px; font-weight:600; }
+.cs-badge span { font-size:12px; line-height:16px; color:var(--cs-muted); }
+.cs-empty { text-align:center; padding:24px 12px; color:var(--cs-muted); font-size:14px; line-height:20px; }
+
+/* Petites animations (coupées si l'utilisateur réduit les animations) */
+@keyframes cs-attente { from { box-shadow:0 0 0 0 rgba(185,166,220,.55); } to { box-shadow:0 0 0 12px rgba(185,166,220,0); } }
+@keyframes cs-monte { from { transform:translateY(0); opacity:1; } to { transform:translateY(-34px); opacity:0; } }
+@keyframes cs-scintille { from { opacity:.25; } to { opacity:1; } }
+@keyframes cs-flotte { from { transform:skewY(-4deg); } to { transform:skewY(3deg); } }
+.cs-attente { animation:cs-attente 1.6s ease-out infinite; transform-box:fill-box; }
+.cs-bulle { position:absolute; top:6px; font-size:12px; font-weight:700; color:var(--cs-green); opacity:0; pointer-events:none; animation:cs-monte 1.4s ease-out 1 both; }
+.cs-bulle.b2 { animation-delay:.2s; } .cs-bulle.b3 { animation-delay:.4s; }
+.cs-eclats { animation:cs-scintille 1.2s ease-in-out infinite alternate; }
+.cs-flotte { transform-box:fill-box; transform-origin:left center; animation:cs-flotte 1.6s ease-in-out infinite alternate; }
+@media (prefers-reduced-motion: reduce){ .cs-attente, .cs-eclats, .cs-flotte { animation:none; } .cs-bulle { animation:none; opacity:0; } }
+
+/* Outils de test (admin) : discrets, comme avant */
+.sim-panel { margin-top:4px; padding:12px; border:1px dashed var(--cs-line2); border-radius:16px; background:#fff; }
+.cs-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+
+/* Les anciennes cartes deviennent de simples conteneurs */
+.chal-card.cs-chal { background:none; border:none; box-shadow:none; padding:0; margin:0; display:flex; flex-direction:column; gap:12px; border-radius:20px; }
+.empty { text-align:center; padding:24px 12px; color:var(--cs-muted); font-size:14px; }

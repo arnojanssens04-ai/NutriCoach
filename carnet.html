@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cap Santé — Carnet des sommets</title>
+<meta name="theme-color" content="#f5f3ee">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'Inter',sans-serif; -webkit-font-smoothing:antialiased; min-height:100vh; }
+.toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:#1a1916; color:#fff; padding:11px 20px; border-radius:10px; font-size:.85rem; opacity:0; pointer-events:none; transition:all .3s; z-index:999; }
+.toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
+</style>
+<link rel="stylesheet" href="defis-ui.css?v=1">
+</head>
+<body>
+
+<div id="cs-top"></div>
+<div class="wrap">
+  <div class="cs-stats" id="carnet-stats"></div>
+  <h2 class="cs-h2">Mes sommets</h2>
+  <div class="cs-badges" id="carnet-badges"><div class="cs-empty">Chargement…</div></div>
+  <h2 class="cs-h2" id="next-title" hidden>À découvrir</h2>
+  <div class="cs-badges" id="carnet-next"></div>
+  <a href="defis.html" class="cs-btn block">Trouver mon prochain sommet</a>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="defis-commun.js?v=1"></script>
+<script src="defis-ui.js?v=1"></script>
+<script>
+var sb = supabase.createClient('https://ojzjihzsycsfkcsjptrm.supabase.co', 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl');
+var USER = null;
+var esc = CS_UI.esc;
+
+// Noms des défis seul (copie courte du catalogue de defis-solo.html : seuls
+// le nom et la famille d'illustration servent ici).
+var SOLO_NOMS = {
+  easy_veg_daily:'Légumes au quotidien', easy_fruit_day:'Le fruit du jour', easy_legumineuse_discover:'Découvrir les légumineuses', easy_wholegrain:'Un choix complet',
+  easy_nuts:'Noix ou graines', easy_color:'Une touche de couleur', easy_add_veg:'Ajouter du végétal', easy_flavor:'Plus de saveur',
+  med_veg_regular:'Légumes réguliers', med_fruit_variety:'Fruits variés', med_legumineuse_duo:'Duo de légumineuses', med_wholegrain_reflex:'Le réflexe complet',
+  med_palette:'Palette végétale', med_nuts_mix:'Mélange croquant', med_protein_sources:'Sources de protéines', med_structured_meal:'Repas structuré', med_homemade:'Cuisiner simplement',
+  hard_complete_plate:'Assiette complète et colorée', hard_rainbow_week:'Arc-en-ciel de la semaine', hard_legumineuse_creative:'Légumineuses créatives', hard_complete_week:'Semaine plus complète',
+  hard_thoughtful_meals:'Des repas pensés', hard_rich_bowl:'Le bol riche en diversité', hard_veg_cooking:'Cuisine végétale', hard_protein_variety:'Protéines en variété',
+  hard_flavor_color:'Saveurs et couleurs', hard_complete_breakfast:'Petit-déjeuner complet'
+};
+function mois(iso){ try { return new Date(iso).toLocaleDateString('fr-BE', { month:'long', year:'numeric' }); } catch(e){ return ''; } }
+function cap(s){ return s ? s.charAt(0).toUpperCase() + s.slice(1) : s; }
+
+function badgeHtml(b){
+  return '<div class="cs-badge'+(b.locked?' locked':'')+'"><span class="cs-medal" style="background:'+CS_UI.tint(b.key)+'">'+CS_UI.ill(b.key, 46)+'</span>'
+    + '<b>'+esc(b.nom)+'</b><span>'+esc(b.info)+'</span></div>';
+}
+
+async function load(){
+  var or = 'creator_id.eq.'+USER.id+',partner_id.eq.'+USER.id;
+  var res = await Promise.all([
+    sb.from('solo_challenges').select('*').eq('user_id', USER.id).eq('status','succeeded'),
+    sb.from('duo_challenges').select('*').or(or).eq('status','succeeded'),
+    sb.from('duo_combats').select('*').or(or).eq('status','finished')
+  ]);
+  var solo = res[0].data || [], duo = res[1].data || [], duel = (res[2].data || []).filter(function(c){ return c.abandoned_by !== USER.id && c.partner_id; });
+  // Prénoms des binômes
+  var ids = {}; duo.concat(duel).forEach(function(c){ var p = c.creator_id === USER.id ? c.partner_id : c.creator_id; if(p) ids[p] = 1; });
+  var noms = {};
+  if(Object.keys(ids).length){
+    var pr = await sb.from('profiles').select('id, prenom').in('id', Object.keys(ids));
+    (pr.data || []).forEach(function(p){ noms[p.id] = p.prenom || 'votre binôme'; });
+  }
+  var badges = [];
+  solo.forEach(function(c){ badges.push({ key:CS_UI.illKey({ id:c.template_id }), nom:SOLO_NOMS[c.template_id] || 'Défi seul', info:cap(mois(c.finished_at || c.created_at))+' · seul', at:c.finished_at || c.created_at }); });
+  duo.forEach(function(c){ var t = CS_DEFIS.DUO_TEMPLATES[c.template_id] || {}; var p = c.creator_id === USER.id ? c.partner_id : c.creator_id;
+    badges.push({ key:CS_UI.illKey(Object.assign({ id:c.template_id }, t)), nom:t.label || 'Défi à deux', info:cap(mois(c.finished_at || c.created_at))+' · avec '+(noms[p] || 'votre binôme'), at:c.finished_at || c.created_at }); });
+  duel.forEach(function(c){ var t = CS_DEFIS.combatTemplate(c.template_id) || {}; var p = c.creator_id === USER.id ? c.partner_id : c.creator_id;
+    badges.push({ key:CS_UI.illKey(t), nom:t.label || 'Duel', info:cap(mois(c.finished_at || c.created_at))+' · duel avec '+(noms[p] || 'votre binôme'), at:c.finished_at || c.created_at }); });
+  badges.sort(function(a, b){ return String(b.at).localeCompare(String(a.at)); });
+
+  var binomes = Object.keys(ids).length;
+  document.getElementById('carnet-stats').innerHTML =
+      '<div class="cs-stat big dark"><b>'+badges.length+'</b><span>sommet'+(badges.length>1?'s':'')+'</span></div>'
+    + '<div class="cs-stat big"><b>'+solo.length+'</b><span>en solo</span></div>'
+    + '<div class="cs-stat big"><b>'+binomes+'</b><span>binôme'+(binomes>1?'s':'')+'</span></div>';
+  document.getElementById('carnet-badges').innerHTML = badges.length ? badges.map(badgeHtml).join('')
+    : '<div class="cs-empty" style="grid-column:1/-1">Votre premier sommet vous attend. Chaque défi terminé laisse ici son badge.</div>';
+
+  // Quelques sommets à découvrir, d'autres familles que celles déjà gagnées
+  var gagnees = {}; badges.forEach(function(b){ gagnees[b.key] = 1; });
+  // … et seulement des défis qui conviennent au profil (allergies, rein, TCA…).
+  var prof = await CS_DEFIS.myProfile(sb, USER.id) || {};
+  var idees = [
+    { key:'veg', nom:'Légumes au quotidien', info:'Défi seul · facile', besoins:[] },
+    { key:'sun', nom:'Un petit-déjeuner noté chacun', info:'À deux · facile', besoins:['petit_dej'] },
+    { key:'rainbow', nom:'Duel couleurs', info:'Duel · facile', besoins:['competition'] },
+    { key:'legume', nom:'Découvrir les légumineuses', info:'Défi seul · facile', besoins:['legumineuse'] },
+    { key:'fruit', nom:'Le fruit du jour', info:'Défi seul · facile', besoins:['fruit'] },
+    { key:'grain', nom:'Un choix complet', info:'Défi seul · facile', besoins:['cereale'] },
+    { key:'leaf', nom:'Plus de saveur', info:'Défi seul · facile', besoins:[] }
+  ].filter(function(i){ return !gagnees[i.key] && CS_DEFIS.acces(i.besoins, prof).statut !== 'exclu'; }).slice(0, 4);
+  document.getElementById('next-title').hidden = !idees.length;
+  document.getElementById('carnet-next').innerHTML = idees.map(function(i){ return badgeHtml(Object.assign({ locked:true }, i, { info:'À découvrir · '+i.info })); }).join('');
+}
+
+document.getElementById('cs-top').innerHTML = CS_UI.pageHeader('Carnet des sommets', 'Chaque défi terminé y laisse sa trace', 'dashboard.html', 'Retour au profil');
+sb.auth.getSession().then(function(r){
+  if(!r.data || !r.data.session){ window.location.href = 'index.html'; return; }
+  USER = r.data.session.user;
+  load();
+});
+</script>
+</body>
+</html>
