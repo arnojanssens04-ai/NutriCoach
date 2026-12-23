@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#13241a">
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin-ui.css?v=1">
+<link rel="stylesheet" href="admin-ui.css?v=2">
 <style>
 .ident { position:relative; border-radius:22px; background:var(--night); color:var(--cream); padding:22px; overflow:hidden; box-shadow:0 6px 0 #0a140e, 0 18px 34px rgba(19,36,26,0.22); display:flex; gap:18px; align-items:center; flex-wrap:wrap; }
 .ident .mnt { position:absolute; right:0; bottom:0; opacity:.7; pointer-events:none; }
@@ -75,7 +75,7 @@ textarea.inp { width:100%; padding:10px 12px; border-radius:12px; border:1px sol
         <div class="tags" id="tags"></div>
       </div>
       <div class="acts">
-        <a class="btn orange" id="b-msg" href="chat-admin.html?v=3">Écrire un message</a>
+        <a class="btn orange" id="b-msg" href="admin-messages.html">Écrire un message</a>
         <a class="btn ghost" id="b-edit" href="admin.html">Modifier le profil</a>
       </div>
     </section>
@@ -141,7 +141,7 @@ textarea.inp { width:100%; padding:10px 12px; border-radius:12px; border:1px sol
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="defis-commun.js?v=1"></script>
-<script src="admin-ui.js?v=1"></script>
+<script src="admin-ui.js?v=2"></script>
 <script>
 CS_ADM.sidebar('patients');
 var UID = new URLSearchParams(location.search).get('id');
@@ -216,7 +216,7 @@ function renderIdent(msgs, defis){
   var last = msgs[msgs.length - 1];
   if(last && !last.is_admin_sender) tags.push(['o', 'Message en attente depuis '+waitLbl(hoursSince(last.created_at))]);
   document.getElementById('tags').innerHTML = tags.map(function(t){ return '<span'+(t[0] ? ' class="'+t[0]+'"' : '')+'>'+esc(t[1])+'</span>'; }).join('');
-  document.getElementById('b-msg').href = 'chat-admin.html?v=3&u=' + encodeURIComponent(p.id);
+  document.getElementById('b-msg').href = 'admin-messages.html?u=' + encodeURIComponent(p.id);
   document.getElementById('b-edit').href = 'admin.html?edit=' + encodeURIComponent(p.id);
 }
 

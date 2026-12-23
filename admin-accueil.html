@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#13241a">
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin-ui.css?v=1">
+<link rel="stylesheet" href="admin-ui.css?v=2">
 <style>/* (styles communs dans admin-ui.css) */</style>
 </head>
 <body>
@@ -84,7 +84,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="defis-commun.js?v=1"></script>
-<script src="admin-ui.js?v=1"></script>
+<script src="admin-ui.js?v=2"></script>
 <script>
 var PERIODE = 14, DATA = null, ME = null;
 CS_ADM.sidebar('accueil');
@@ -174,7 +174,7 @@ function renderTodo(D, byId){
   var drafts = D.changelog.filter(function(c){ return !c.published; });
   var surv = (window.__alerts || []).length;
   var items = [
-    { href:'chat-admin.html?v=3', col:COL.orange, t:'Messages sans réponse', n:waiting.length, s: waiting.length ? 'Le plus ancien : '+nomCourt(byId[waiting[0].user_id])+', depuis '+waitLbl(hoursSince(waiting[0].created_at)) : 'Tout le monde a une réponse' },
+    { href:'admin-messages.html', col:COL.orange, t:'Messages sans réponse', n:waiting.length, s: waiting.length ? 'Le plus ancien : '+nomCourt(byId[waiting[0].user_id])+', depuis '+waitLbl(hoursSince(waiting[0].created_at)) : 'Tout le monde a une réponse' },
     { href:'bilan_recap.html', col:COL.green, t:'Demandes « en parler »', n:parler.length, s: parler.length ? parler.slice(0, 2).map(function(b){ return nomCourt(byId[b.user_id]); }).join(', ')+(parler.length > 2 ? ' et '+(parler.length-2)+' autre'+plural(parler.length-2,'','s') : '')+' via le bilan' : 'Aucune demande en attente' },
     { href:'bilan_recap.html', col:COL.gold, t:'Ajustements de calories à valider', n:kcal.length, s: kcal.length ? 'Proposés par le bilan, en attente de votre accord' : 'Rien à valider' },
     { href:'#surveiller', col:COL.red, t:'Patients à surveiller', n:surv, s: surv ? 'Perte rapide, apport très bas ou inactivité' : 'Aucun signal cette semaine' },
