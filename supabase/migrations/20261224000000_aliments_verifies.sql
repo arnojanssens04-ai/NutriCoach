@@ -9,7 +9,7 @@ alter table public.aliments_custom
 
 -- Seul un admin peut marquer un aliment comme vérifié.
 create or replace function public.aliments_custom_verif_admin()
-returns trigger language plpgsql security definer set search_path = public as $$
+returns trigger language plpgsql security invoker set search_path = public as $$
 begin
   if not public.is_admin() then
     if tg_op = 'INSERT' then
