@@ -158,7 +158,8 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="sport-planning.js?v=1"></script>
+<script src="sport-planning.js?v=2"></script>
+<script src="objectif-poids.js?v=3"></script>
 <script>
 var SURL = 'https://ojzjihzsycsfkcsjptrm.supabase.co';
 var SKEY = 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl';
@@ -317,7 +318,8 @@ function computeResult(){
   var seances = 0;
   rows.forEach(function(row){
     var d = rowData(row);
-    weeklyExerciseKcal += d.met * poids * d.heures_semaine;
+    // Effort seul (MET − 1) : le repos pendant la séance est déjà compté dans la vie quotidienne.
+    weeklyExerciseKcal += CS_SPORT.net(d.met) * poids * d.heures_semaine;
     seances += d.jours.length;
     var sum = row.querySelector('.act-sum');
     if(sum) sum.textContent = d.jours.length ? d.jours.length+' fois · '+CS_SPORT.fmtDuree(d.minutes) : '';
@@ -333,7 +335,7 @@ function computeResult(){
   // de la marche modérée (3,5).
   var steps = parseFloat(document.getElementById('steps-input').value) || 0;
   var stepsHoursPerDay = steps / 6000;
-  var dailyStepsKcal = 3.5 * poids * stepsHoursPerDay;
+  var dailyStepsKcal = CS_SPORT.net(3.5) * poids * stepsHoursPerDay;
 
   var totalDaily = dailyExerciseKcal + dailyStepsKcal;
 
@@ -396,10 +398,15 @@ async function saveActivity(){
     data.activite_met_detail = JSON.stringify(detail);
   }
 
+  // Nouveau départ : si l'activité change, l'ajustement des bilans (qui
+  // compensait l'ancienne estimation) n'a plus de sens et repart de zéro.
+  var reset = (PROF.kcal_adjustment || 0) !== 0 && Math.abs((data.activite_met_kcal || 0) - (PROF.activite_met_kcal || 0)) >= 50;
+  if(reset) data.kcal_adjustment = 0;
   var r = await sb.from('profiles').update(data).eq('id', USER.id);
   if(r.error){ toast('❌ '+r.error.message); btn.disabled=false; btn.textContent='Enregistrer mon activité'; return; }
+  if(reset && typeof csAnnulerPropositionsKcal === 'function') await csAnnulerPropositionsKcal(sb, USER.id, 'Activité modifiée : l’objectif repart de zéro');
 
-  toast('✅ Activité enregistrée — votre objectif calorique est mis à jour');
+  toast(reset ? '✅ Activité enregistrée — votre objectif repart sur de bonnes bases' : '✅ Activité enregistrée — votre objectif calorique est mis à jour');
   btn.textContent = 'Enregistré ✓';
   setTimeout(function(){ window.location.href='dashboard.html'; }, 1800);
 }

@@ -1690,11 +1690,11 @@ body {
 <!-- R&#232;gles nutritionnelles partag&#233;es (diab&#232;te, c&#339;liaque &#224; venir, FODMAP &#224;
      venir) &#8212; m&#234;me fichier inclus dans plan-fixe.html et recette.html,
      pour qu'une correction faite ici profite partout automatiquement. -->
-<script src="sport-planning.js?v=1"></script>
+<script src="sport-planning.js?v=2"></script>
 <script src="plan-couleurs.js?v=1"></script>
-<script src="objectif-poids.js?v=2"></script>
+<script src="objectif-poids.js?v=3"></script>
 <script src="defis-commun.js?v=1"></script>
-<script src="regles-pathologies.js?v=11"></script>
+<script src="regles-pathologies.js?v=12"></script>
 <script src="recettes-data.js?v=2"></script>
 <!-- Moteur de conseils nutritionnels (nutrition-*.js) — EXCEPTION SANCTIONNÉE
      le 2026-08-21, lecture seule, jamais modifiée par ce fichier : le moteur
@@ -4102,6 +4102,29 @@ function dismissDuoChallengeAlert(key, skipRefresh){
 // Toute la logique est dans mode-focus.js (fichier d\u00e9di\u00e9 \u00e0 cette
 // fonctionnalit\u00e9, pour la garder isol\u00e9e et plus simple \u00e0 d\u00e9boguer).
 
+// ── Longue inactivité : l'ajustement des bilans repart de zéro ──
+// Après 4 semaines sans repas, pesée ni bilan, l'ancien ajustement de
+// calories ne correspond plus à rien : on repart du calcul de base.
+var CS_INACTIF_VERIFIE = false;
+async function csResetAjustementSiInactif(){
+  if(CS_INACTIF_VERIFIE || !PROF || !USER || !(PROF.kcal_adjustment||0)) return;
+  CS_INACTIF_VERIFIE = true;
+  var t = today(), d = new Date(); d.setDate(d.getDate()-28);
+  var lim = d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+  var res = await Promise.all(['journal','pesees','bilans'].map(function(tb){
+    return sb.from(tb).select('date').eq('user_id',USER.id).lt('date',t).order('date',{ascending:false}).limit(1);
+  }));
+  if(res.some(function(r){ return r.error; })) return;
+  var dernier = res.map(function(r){ return r.data && r.data[0] ? String(r.data[0].date).slice(0,10) : ''; }).sort().pop();
+  if(!dernier || dernier >= lim) return;
+  var u = await sb.from('profiles').update({kcal_adjustment:0}).eq('id',USER.id);
+  if(u.error) return;
+  PROF.kcal_adjustment = 0;
+  if(typeof csAnnulerPropositionsKcal==='function') csAnnulerPropositionsKcal(sb, USER.id, 'Longue pause : l’objectif repart de zéro');
+  toast('\ud83d\udc4b Bon retour ! Votre objectif repart sur de bonnes bases.');
+  refreshDash();
+}
+
 // ── Séance du jour (planning sportif réglé une fois dans met.html) ──
 // Aucune question ni notification : on affiche ce qui est prévu, et un
 // bouton « Pas aujourd'hui » pour les exceptions. En mode « le même tous
@@ -4134,6 +4157,7 @@ async function toggleSeanceDuJour(){
 async function refreshDash(){
   var p=PROF||{};
   renderSeanceCard();
+  csResetAjustementSiInactif();
   var pathos=p.pathologies||[];
   var tgt=calcTargets();
   renderMotivationCards();
@@ -8126,11 +8150,16 @@ async function finSetup(){
     data.jour_bilan_changed_at = new Date().toISOString();
   }
 
+  // Nouveau départ : changer d'objectif ou de niveau d'activité efface
+  // l'ajustement des bilans, le calcul repart de zéro.
+  var csResetAdj = !!(PROF && (PROF.kcal_adjustment||0) !== 0 && ((data.objectif && data.objectif !== PROF.objectif) || (data.activite && data.activite !== PROF.activite)));
+  if(csResetAdj) data.kcal_adjustment = 0;
   data.kcal_target=calcTargets().kcal;
   // Capture le poids de d\u00e9part UNE SEULE FOIS (jamais r\u00e9\u00e9cras\u00e9 par la suite)
   // \u2014 c'est la r\u00e9f\u00e9rence pour "chemin parcouru depuis le d\u00e9but".
   if(!PROF || !PROF.poids_initial) data.poids_initial = data.poids;
   var result = await saveProf(data);
+  if(result.ok && csResetAdj && typeof csAnnulerPropositionsKcal==='function') csAnnulerPropositionsKcal(sb, USER.id, 'Objectif modifié : l’ajustement repart de zéro');
   if(!result.ok){
     toast('\u274c \u00c9chec de l\'enregistrement : '+result.error+' \u2014 r\u00e9essayez');
     return; // la fen\u00eatre reste ouverte, rien n'est perdu, on peut r\u00e9essayer
@@ -8351,9 +8380,14 @@ window.finSetup = async function(){
     data.jour_bilan_changed_at = new Date().toISOString();
   }
 
+  // Nouveau départ : changer d'objectif ou de niveau d'activité efface
+  // l'ajustement des bilans, le calcul repart de zéro.
+  var csResetAdj = !!(PROF && (PROF.kcal_adjustment||0) !== 0 && ((data.objectif && data.objectif !== PROF.objectif) || (data.activite && data.activite !== PROF.activite)));
+  if(csResetAdj) data.kcal_adjustment = 0;
   data.kcal_target=calcTargets().kcal;
   if(!PROF || !PROF.poids_initial) data.poids_initial = data.poids;
   var result = await saveProf(data);
+  if(result.ok && csResetAdj && typeof csAnnulerPropositionsKcal==='function') csAnnulerPropositionsKcal(sb, USER.id, 'Objectif modifié : l’ajustement repart de zéro');
   if(!result.ok){
     toast('\u274c \u00c9chec de l\'enregistrement : '+result.error+' \u2014 r\u00e9essayez');
     return; // ne ferme PAS la fen\u00eatre et ne lance PAS l'\u00e9cran de chargement si \u00e7a a \u00e9chou\u00e9

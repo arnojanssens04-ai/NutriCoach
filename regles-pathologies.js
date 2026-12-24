@@ -668,7 +668,7 @@ function calculateTargetsShared(profile){
   var bmr = g==='M' ? 10*w+6.25*h-5*a+5 : 10*w+6.25*h-5*a-161;
   var af = {sedentary:1.2, light:1.375, moderate:1.55, active:1.725, sportif:1.9};
   var hasMet = p.activite_met_kcal && p.activite_met_kcal>0;
-  var tdee = hasMet ? bmr*1.2+p.activite_met_kcal : bmr*(af[act]||1.2);
+  var tdee = hasMet ? bmr*1.2+(window.CS_SPORT ? CS_SPORT.metKcalMoyen(p) : p.activite_met_kcal) : bmr*(af[act]||1.2);
   var objectif = p.objectif || (pathos.indexOf('obesity')>=0 ? 'perte' : 'maintien');
   var kcal = tdee;
   if(objectif==='perte') kcal = tdee-(typeof csDeficitPerte==='function'?csDeficitPerte(p,tdee):200);

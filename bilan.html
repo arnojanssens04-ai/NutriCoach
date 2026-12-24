@@ -298,8 +298,8 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="sport-planning.js?v=1"></script>
-<script src="objectif-poids.js?v=2"></script>
+<script src="sport-planning.js?v=2"></script>
+<script src="objectif-poids.js?v=3"></script>
 <script>
 var SURL = 'https://ojzjihzsycsfkcsjptrm.supabase.co';
 var SKEY = 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl';
@@ -621,7 +621,7 @@ function computeKcalCible(prof, adj){
   var bmr=g==='M'?10*w+6.25*h-5*a+5:10*w+6.25*h-5*a-161;
   var af={sedentary:1.2,light:1.375,moderate:1.55,active:1.725,sportif:1.9};
   var hasMetData = p.activite_met_kcal && p.activite_met_kcal > 0;
-  var tdee = hasMetData ? bmr*1.2 + p.activite_met_kcal : bmr*(af[act]||1.2);
+  var tdee = hasMetData ? bmr*1.2 + (window.CS_SPORT ? CS_SPORT.metKcalMoyen(p) : p.activite_met_kcal) : bmr*(af[act]||1.2);
   var objectif = p.objectif || (pathos.indexOf('obesity')>=0 ? 'perte' : 'maintien');
   var kcal=tdee;
   if(objectif==='perte') kcal = tdee-(typeof csDeficitPerte==='function'?csDeficitPerte(p,tdee):200);

@@ -42,6 +42,17 @@
     return Math.round(Math.max(150, deficit));
   }
 
+  // Quand l'ajustement des bilans repart de zéro (changement d'objectif ou
+  // d'activité, longue inactivité), une proposition encore en attente
+  // ramènerait l'ancien niveau si un admin la validait : on la referme.
+  async function csAnnulerPropositionsKcal(sb, uid, raison){
+    try {
+      await sb.from('bilans').update({ kcal_ajustement_status: 'none', kcal_ajustement_raison: raison || 'Ajustement remis à zéro' })
+        .eq('user_id', uid).eq('kcal_ajustement_status', 'pending');
+    } catch(e){}
+  }
+  window.csAnnulerPropositionsKcal = csAnnulerPropositionsKcal;
+
   // Perte hebdomadaire attendue (kg) correspondant au déficit.
   function csPerteHebdoAttendue(p, tdee){
     return csDeficitPerte(p, tdee) * 7 / KCAL_PAR_KG;

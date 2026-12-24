@@ -36,6 +36,18 @@
     return d.activities.filter(function(a){ return a.jours && a.jours.indexOf(i) >= 0; })
       .map(function(a){ return { nom: a.nom, minutes: minutesOf(a) }; });
   }
+  // Calories de l'effort seul : le « × 1,2 » de la vie quotidienne couvre déjà
+  // le repos pendant la séance, donc on compte MET − 1 (méthode habituelle).
+  function net(met){ return Math.max(0, (met || 0) - 1); }
+  // Moyenne par jour recalculée depuis le planning (même formule partout) ;
+  // à défaut de planning, la valeur enregistrée.
+  function metKcalMoyen(p){
+    var d = detail(p), stocke = (p && p.activite_met_kcal > 0) ? p.activite_met_kcal : 0;
+    if(!d || !d.activities || !stocke) return stocke;
+    var poids = p.poids || 70, sem = 0;
+    d.activities.forEach(function(a){ sem += net(a.met) * poids * (a.heures_semaine || 0); });
+    return Math.round(sem / 7 + net(3.5) * poids * ((d.steps || 0) / 6000));
+  }
   function estSaute(p, dateStr){ var d = detail(p); return !!(d && d.sauts && d.sauts[dateStr]); }
   function mode(p){ var d = detail(p); return d && d.mode === 'jour' ? 'jour' : 'stable'; }
   // Calories d'activité à ajouter à la dépense de ce jour-là.
@@ -43,16 +55,16 @@
   //  - mode jour : les séances prévues ce jour-là (sauf « pas aujourd'hui »),
   //    + la marche quotidienne, + la moyenne des activités sans jours choisis.
   function metKcalDuJour(p, dateStr){
-    var moy = (p && p.activite_met_kcal > 0) ? p.activite_met_kcal : 0;
+    var moy = metKcalMoyen(p);
     var d = detail(p);
     if(!d || d.mode !== 'jour' || !d.activities) return moy;
     var poids = p.poids || 70, i = dayIdx(dateStr), saute = !!(d.sauts && d.sauts[dateStr]);
-    var kcal = 3.5 * poids * ((d.steps || 0) / 6000);
+    var kcal = net(3.5) * poids * ((d.steps || 0) / 6000);
     d.activities.forEach(function(a){
       if(a.jours && a.jours.length){
-        if(!saute && a.jours.indexOf(i) >= 0) kcal += (a.met || 0) * poids * minutesOf(a) / 60;
+        if(!saute && a.jours.indexOf(i) >= 0) kcal += net(a.met) * poids * minutesOf(a) / 60;
       } else {
-        kcal += (a.met || 0) * poids * (a.heures_semaine || 0) / 7;
+        kcal += net(a.met) * poids * (a.heures_semaine || 0) / 7;
       }
     });
     return Math.round(kcal);
@@ -64,5 +76,5 @@
     return h + ' h' + (r ? ' ' + String(r).padStart(2, '0') : '');
   }
   window.CS_SPORT = { JOURS: JOURS, JOURS_COURTS: JOURS_COURTS, detail: detail, dayIdx: dayIdx, minutesOf: minutesOf,
-    seancesSemaine: seancesSemaine, seancesDuJour: seancesDuJour, estSaute: estSaute, mode: mode, metKcalDuJour: metKcalDuJour, fmtDuree: fmtDuree };
+    seancesSemaine: seancesSemaine, metKcalMoyen: metKcalMoyen, net: net, seancesDuJour: seancesDuJour, estSaute: estSaute, mode: mode, metKcalDuJour: metKcalDuJour, fmtDuree: fmtDuree };
 })();
