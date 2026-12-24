@@ -183,7 +183,7 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--text); color:#fff; padding:11px 20px; border-radius:10px; font-size:.85rem; opacity:0; pointer-events:none; transition:all .3s; z-index:999; }
 .toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
-<link rel="stylesheet" href="defis-ui.css?v=1">
+<link rel="stylesheet" href="defis-ui.css?v=2">
 </head>
 <body>
 
@@ -212,7 +212,7 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="defis-commun.js?v=1"></script>
 <script src="qrcode.js"></script>
-<script src="defis-ui.js?v=1"></script>
+<script src="defis-ui.js?v=2"></script>
 <script>
 var SURL = 'https://ojzjihzsycsfkcsjptrm.supabase.co';
 var SKEY = 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl';
@@ -723,7 +723,7 @@ async function evaluateAndRender(challenge, container, isFirst){
       + '</div><div class="cs-rings">'+rings+'</div>'
       + '<a class="cs-btn block" href="dashboard.html#ajouter">'+CS_UI.ICON.plus+addLbl+'</a></div>'
       + srStatus + '<span class="chal-progress-lbl cs-sr">'+(tpl.mode==='combined_cumulative' ? fmtMetricValue(tpl.metric,cumulativeTotal)+' sur '+fmtMetricValue(tpl.metric,tpl.dailyTarget)+' (à deux)' : displayedSuccessCount+' jour'+(displayedSuccessCount>1?'s':'')+' réussi'+(displayedSuccessCount>1?'s':'')+' sur '+tpl.requiredDays)+'</span>'
-      + '<button type="button" class="cs-btn orange block chal-cheer-btn" data-name="'+esc(partnerName)+'" onclick="sendCheer(this.dataset.name, this)">'+CS_UI.ICON.clap+'<span class="lbl">Encourager '+esc(partnerName)+'</span></button>'
+      + '<button type="button" class="cs-btn orange block chal-cheer-btn" data-name="'+esc(partnerName)+'" data-id="'+esc(challenge.id)+'" onclick="sendCheer(this.dataset.name, this)">'+CS_UI.ICON.clap+'<span class="lbl">Encourager '+esc(partnerName)+'</span></button>'
       + (tpl.mode === 'combined_cumulative' ? '' : CS_UI.stepsCard('Les étapes', steps, (tolerance>0 ? CS_UI.legendJoker(tolerance) : '') + (pendingCount ? CS_UI.legendPending(partnerName) : '') + '<span>'+CS_UI.esc(expiryLbl)+'</span>'))
       + (ac0.astuces.length ? '<div class="cs-note" style="padding:0 4px">'+esc(ac0.astuces.join(' '))+'</div>' : '')
       + '<button type="button" class="cs-link chal-abandon" onclick="abandonDuoChallenge(\''+challenge.id+'\')">Abandonner ce défi</button>'
@@ -754,25 +754,17 @@ async function evaluateAndRender(challenge, container, isFirst){
 
   container.innerHTML = '<div class="chal-card cs-chal">'+html+'</div>';
   var card = container.firstChild;
+  // Encouragement reçu du binôme (dernières 24 h), affiché juste au-dessus du bouton.
+  var cheerBtn = card.querySelector('.chal-cheer-btn');
+  if(cheerBtn) CS_UI.cheerInbox(challenge.id, USER.id, partnerName).then(function(h){ if(h && cheerBtn.isConnected) cheerBtn.insertAdjacentHTML('beforebegin', h); });
   if(justSucceeded) card.classList.add('just-succeeded');
   if(justFailed) card.classList.add('just-failed');
 }
 
-// Aucune messagerie interne à l'app pour l'instant -- plutôt que de
-// promettre une notification qui n'arriverait jamais au binôme, on
-// prépare un message prêt à copier/partager (via le presse-papiers natif),
-// que la personne peut envoyer par le canal de son choix (SMS, message...).
+// « Encourager » : le binôme reçoit une vraie notification sur son téléphone
+// (message choisi dans une courte liste), et le retrouve dans son défi.
 function sendCheer(partnerName, btn){
-  CS_UI.bravo(btn);
-  if(btn){ var l = btn.querySelector('.lbl'); if(l) l.textContent = 'Bravo envoyé à '+partnerName; }
-  var msg = '👏 Bravo pour notre défi Cap Santé, ' + partnerName + ' ! On continue ensemble 💪';
-  if(navigator.share){ navigator.share({ title:'Cap Santé', text:msg }).catch(function(){}); return; }
-  if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(msg).then(function(){ toast('✅ Message copié — collez-le où vous voulez l\'envoyer'); })
-      .catch(function(){ toast(msg); });
-  } else {
-    toast(msg);
-  }
+  CS_UI.cheerSheet({ kind:'defi', id:btn.dataset.id, name:partnerName, btn:btn });
 }
 
 // Tant qu'un défi n'est pas terminé (réussi/échoué/annulé) pour cet

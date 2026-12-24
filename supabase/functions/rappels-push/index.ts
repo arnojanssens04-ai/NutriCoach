@@ -303,6 +303,54 @@ async function envoyerResume(today: string, seulement?: string) {
   return out;
 }
 
+// ── Encourager son binôme ──
+// Messages fixes (jamais de texte libre envoyé par l'app). Les clés doivent
+// rester identiques à celles de defis-ui.js.
+const ENCOURAGEMENTS: Record<string, string> = {
+  ensemble: "On lâche rien, on y arrive ensemble ! 💪",
+  bravo: "Bravo pour aujourd’hui ! 👏",
+  sommet: "Encore un effort, le sommet est tout près ! 🏔️",
+  coucou: "Petit coucou pour la motivation 😊",
+};
+const ENCOURAGEMENTS_PAR_JOUR = 3;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+async function encourager(moi: string, e: any, today: string) {
+  const kind = e?.kind === "duel" ? "duel" : "defi";
+  const id = String(e?.id ?? "");
+  const cle = ENCOURAGEMENTS[e?.message] ? String(e.message) : "ensemble";
+  if (!UUID.test(id)) return json({ error: "défi inconnu" }, 400);
+  const table = kind === "duel" ? "duo_combats" : "duo_challenges";
+  const { data: d } = await sb.from(table).select("id,status,creator_id,partner_id").eq("id", id).maybeSingle();
+  if (!d || d.status !== "active" || !d.partner_id) return json({ error: "défi introuvable ou terminé" }, 404);
+  if (moi !== d.creator_id && moi !== d.partner_id) return json({ error: "vous ne participez pas à ce défi" }, 403);
+  const dest = moi === d.creator_id ? d.partner_id : d.creator_id;
+
+  // 3 encouragements par jour et par défi au maximum (anti-spam).
+  let place = 0;
+  for (let i = 1; i <= ENCOURAGEMENTS_PAR_JOUR && !place; i++) if (await logSent(moi, `encourage_${id}_${i}`, "push", today)) place = i;
+  if (!place) return json({ sent: 0, reason: "limite du jour atteinte" }, 429);
+
+  const [fromR, destR, subsR] = await Promise.all([
+    sb.from("profiles").select("prenom").eq("id", moi).maybeSingle(),
+    sb.from("profiles").select("rappels").eq("id", dest).maybeSingle(),
+    sb.from("push_subscriptions").select("*").eq("user_id", dest),
+  ]);
+  const prenom = String(fromR.data?.prenom ?? "").trim() || "Votre binôme";
+  const veut = destR.data?.rappels?.encouragements !== false;
+  let sent = 0;
+  if (veut && subsR.data?.length) {
+    sent = await sendPush(subsR.data, {
+      kind: "encourage", title: `${prenom} vous encourage`,
+      body: `« ${ENCOURAGEMENTS[cle]} » Ouvrez votre ${kind === "duel" ? "duel" : "défi"} pour voir où vous en êtes.`,
+      url: APP_URL + (kind === "duel" ? "/combat.html" : "/defis.html"),
+    });
+  }
+  const ins = await sb.from("defi_encouragements").insert({ kind, defi_id: id, from_id: moi, to_id: dest, message_key: cle, pushed: sent > 0 });
+  if (ins.error) console.error("defi_encouragements", ins.error.message);
+  return json({ sent, reason: sent ? undefined : (veut ? "pas de notifications" : "désactivé"), restants: ENCOURAGEMENTS_PAR_JOUR - place });
+}
+
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   const now = localNow();
@@ -320,6 +368,14 @@ Deno.serve(async (req) => {
     if (!okLog) return json({ sent: 0, reason: "un essai par heure maximum" }, 429);
     const sent = await sendPush(subs, { kind: "test", title: "Cap Santé 🧭", body: "Les rappels fonctionnent sur cet appareil.", url: APP_URL + "/dashboard.html" });
     return json({ sent });
+  }
+
+  // ── Encouragement d'un binôme (défi à deux ou duel), envoyé par l'utilisateur connecté ──
+  if (body?.encourager) {
+    const jwt = (req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const { data: u, error } = await sb.auth.getUser(jwt);
+    if (error || !u?.user) return json({ error: "non authentifié" }, 401);
+    try { return await encourager(u.user.id, body.encourager, now.date); } catch (e: any) { console.error("encourager", e); return json({ error: "erreur" }, 500); }
   }
 
   // ── Aperçu du résumé hebdomadaire, demandé par un admin connecté ──

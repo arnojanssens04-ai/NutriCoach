@@ -142,7 +142,7 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 .toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--text); color:#fff; padding:11px 20px; border-radius:10px; font-size:.85rem; opacity:0; pointer-events:none; transition:all .3s; z-index:999; }
 .toast.on { opacity:1; transform:translateX(-50%) translateY(0); }
 </style>
-<link rel="stylesheet" href="defis-ui.css?v=1">
+<link rel="stylesheet" href="defis-ui.css?v=2">
 </head>
 <body>
 
@@ -160,7 +160,7 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="defis-commun.js?v=1"></script>
 <script src="qrcode.js"></script>
-<script src="defis-ui.js?v=1"></script>
+<script src="defis-ui.js?v=2"></script>
 <script>
 var SURL = 'https://ojzjihzsycsfkcsjptrm.supabase.co';
 var SKEY = 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl';
@@ -579,12 +579,15 @@ async function loadMyCombat(){
       + '<span class="cs-note cbt-expiry">'+(provisional ? 'Résultat définitif dans '+(CS_DEFIS.GRACE_DAYS - CS_DEFIS.daysBetween(windowEnd, todayStr()))+' jour(s).' : 'Sablier : les repas de '+esc(partnerName)+' arrivent. Le résultat est définitif 2 jours après la fin, le temps de noter un repas oublié.')+'</span>'
       + '</div>'
       + '<a class="cs-btn block" href="dashboard.html#ajouter">'+CS_UI.ICON.plus+'Noter un repas aujourd’hui</a>'
+      + '<button type="button" class="cs-btn orange block cbt-cheer-btn" data-name="'+esc(partnerName)+'" data-id="'+esc(combat.id)+'" onclick="CS_UI.cheerSheet({ kind:\'duel\', id:this.dataset.id, name:this.dataset.name, btn:this })">'+CS_UI.ICON.clap+'<span class="lbl">Encourager '+esc(partnerName)+'</span></button>'
       + (CS_DEFIS.acces(tpl.besoins, MY_PROF).astuces.length ? '<div class="cs-note" style="padding:0 4px">'+esc(CS_DEFIS.acces(tpl.besoins, MY_PROF).astuces.join(' '))+'</div>' : '')
       + '<button type="button" class="cs-link cbt-abandon" onclick="abandonCombat(\''+combat.id+'\')">Arrêter ce duel</button>'
       + (IS_ADMIN ? renderCombatSimPanel(combat, start) : '');
     applyModeLock(true);
   }
   activeZone.innerHTML = '<div class="chal-card cs-chal cbt-card'+(justFinished?' just-finished':'')+'">'+html+'</div>';
+  var cheerBtn = activeZone.querySelector('.cbt-cheer-btn');
+  if(cheerBtn) CS_UI.cheerInbox(combat.id, USER.id, partnerName).then(function(h){ if(h && cheerBtn.isConnected) cheerBtn.insertAdjacentHTML('beforebegin', h); });
 }
 
 // Ouvert à tous les comptes depuis le 23/12/2026. Seuls les outils de

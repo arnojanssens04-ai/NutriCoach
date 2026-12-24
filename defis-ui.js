@@ -310,13 +310,90 @@
   }
   function clearPendingCode(){ try { localStorage.removeItem('csCodeInvitation'); } catch(e){} if (/[?&]code=/.test(location.search)) history.replaceState(null, '', location.pathname); }
 
+  // ── Encourager son binôme : une vraie notification sur son téléphone ──
+  // Messages choisis dans une liste (jamais de texte libre) ; la fonction
+  // rappels-push vérifie le défi, limite à 3 par jour et envoie la notification.
+  var CHEERS = [
+    ['ensemble', 'On lâche rien, on y arrive ensemble !', '💪'],
+    ['bravo', 'Bravo pour aujourd’hui !', '👏'],
+    ['sommet', 'Encore un effort, le sommet est tout près !', '🏔️'],
+    ['coucou', 'Petit coucou pour la motivation', '😊']
+  ];
+  function cheerOf(key){ for (var i = 0; i < CHEERS.length; i++) if (CHEERS[i][0] === key) return CHEERS[i]; return CHEERS[0]; }
+  var cheerPrevFocus = null;
+  function closeCheer(){
+    var bg = document.getElementById('cs-cheer-bg'); if (bg) bg.remove();
+    document.removeEventListener('keydown', cheerKey);
+    if (cheerPrevFocus && cheerPrevFocus.focus) cheerPrevFocus.focus();
+  }
+  function cheerKey(e){ if (e.key === 'Escape') closeCheer(); }
+  function cheerSheet(opt){
+    closeCheer(); cheerPrevFocus = opt.btn || document.activeElement;
+    var bg = document.createElement('div'); bg.id = 'cs-cheer-bg'; bg.className = 'cs-sheet-bg';
+    bg.onclick = function(e){ if (e.target === bg) closeCheer(); };
+    bg.innerHTML = '<div class="cs-sheet" role="dialog" aria-modal="true" aria-labelledby="cs-cheer-t">'
+      + '<span class="cs-sheet-grip" aria-hidden="true"></span>'
+      + '<b id="cs-cheer-t" class="cs-sheet-t">Encourager '+esc(opt.name)+'</b>'
+      + '<span class="cs-note">'+esc(opt.name)+' reçoit une notification sur son téléphone. Choisissez votre message :</span>'
+      + '<div class="cs-cheer-opts">'+CHEERS.map(function(c){
+          return '<button type="button" class="cs-cheer-opt" data-k="'+c[0]+'"><span class="e" aria-hidden="true">'+c[2]+'</span><span>'+esc(c[1])+'</span></button>';
+        }).join('')+'</div>'
+      + '<button type="button" class="cs-link" data-close>Annuler</button></div>';
+    document.body.appendChild(bg);
+    bg.querySelectorAll('.cs-cheer-opt').forEach(function(b){ b.onclick = function(){ sendCheer(opt, b.getAttribute('data-k'), b); }; });
+    bg.querySelector('[data-close]').onclick = closeCheer;
+    document.addEventListener('keydown', cheerKey);
+    var first = bg.querySelector('.cs-cheer-opt'); if (first) first.focus();
+  }
+  async function sendCheer(opt, key, optBtn){
+    var bg = document.getElementById('cs-cheer-bg');
+    if (bg) bg.querySelectorAll('button').forEach(function(b){ b.disabled = true; });
+    if (optBtn) optBtn.classList.add('busy');
+    var res = null, j = {};
+    try {
+      var s = await window.sb.auth.getSession(), tok = s && s.data && s.data.session ? s.data.session.access_token : '';
+      res = await fetch(window.SURL + '/functions/v1/rappels-push', {
+        method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+tok, 'apikey':window.SKEY },
+        body: JSON.stringify({ encourager:{ kind:opt.kind, id:opt.id, message:key } })
+      });
+      j = await res.json().catch(function(){ return {}; });
+    } catch(e){ res = null; }
+    closeCheer();
+    var name = opt.name;
+    if (res && res.ok){
+      bravo(opt.btn);
+      var l = opt.btn && opt.btn.querySelector('.lbl'); if (l) l.textContent = 'Encouragement envoyé à '+name;
+      toast(j.sent ? '🔔 '+name+' a reçu votre encouragement sur son téléphone' : name+' n’a pas activé les notifications : votre message l’attend dans le défi');
+    } else if (res && res.status === 429){
+      toast('Vous avez déjà encouragé '+name+' 3 fois aujourd’hui. À demain !');
+    } else {
+      toast('Encouragement non envoyé. Réessayez dans un instant.');
+    }
+  }
+  // Dernier encouragement reçu (24 h) : petit bandeau dans le défi, marqué comme vu.
+  async function cheerInbox(id, uid, name){
+    try {
+      var since = new Date(Date.now() - 24*3600*1000).toISOString();
+      var r = await window.sb.from('defi_encouragements').select('id,message_key,created_at,seen_at').eq('defi_id', id).eq('to_id', uid).gte('created_at', since).order('created_at', { ascending:false }).limit(3);
+      if (r.error || !r.data || !r.data.length) return '';
+      var last = r.data[0], c = cheerOf(last.message_key), d = new Date(last.created_at);
+      var neuf = r.data.some(function(x){ return !x.seen_at; });
+      if (neuf) window.sb.from('defi_encouragements').update({ seen_at:new Date().toISOString() }).eq('defi_id', id).eq('to_id', uid).is('seen_at', null).then(function(){});
+      var auj = d.toDateString() === new Date().toDateString();
+      var quand = (auj ? 'aujourd’hui' : 'hier') + ' à ' + d.getHours() + ' h ' + String(d.getMinutes()).padStart(2, '0');
+      var plus = r.data.length > 1 ? ' · '+r.data.length+' encouragements' : '';
+      return '<div class="cs-cheer-in'+(neuf ? ' neuf' : '')+'" role="status"><span class="e" aria-hidden="true">'+c[2]+'</span>'
+        + '<span><b>'+esc(name)+' vous encourage</b><span>« '+esc(c[1])+' » · '+quand+plus+'</span></span></div>';
+    } catch(e){ return ''; }
+  }
+
   function toast(m){ var t = document.getElementById('toast'); if (!t) return; t.textContent = m; t.classList.add('on'); setTimeout(function(){ t.classList.remove('on'); }, 3000); }
 
   window.CS_UI = {
     esc:esc, ILL:ILL, illKey:illKey, ill:ill, tile:tile, tint:tint, check:check, ICON:ICON, CHEV:CHEV,
     pageHeader:pageHeader, seg:seg, carnetLink:carnetLink, pills:pills, tplCard:tplCard, tplList:tplList, markSelected:markSelected, ctaBar:ctaBar,
     hero:hero, heroDuel:heroDuel, heroEnd:heroEnd, toggleHelp:toggleHelp, ring:ring, stepsCard:stepsCard, legendJoker:legendJoker, legendPending:legendPending,
-    sansChiffres:sansChiffres, toggleSansChiffres:toggleSansChiffres, bravo:bravo,
+    sansChiffres:sansChiffres, toggleSansChiffres:toggleSansChiffres, bravo:bravo, cheerSheet:cheerSheet, cheerInbox:cheerInbox,
     inviteLink:inviteLink, shareInvite:shareInvite, copyText:copyText, qr:qr, inviteCard:inviteCard, joinCard:joinCard, pendingCode:pendingCode, clearPendingCode:clearPendingCode, toast:toast
   };
 })();

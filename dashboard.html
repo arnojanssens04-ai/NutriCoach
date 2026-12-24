@@ -1266,6 +1266,8 @@ body {
         <div class="switch" id="rp-sw-repas" onclick="toggleRappel('repas')" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div></div>
       <div class="settings-row"><div class="settings-row-txt"><div class="settings-row-lbl">Jour du bilan</div><div class="settings-row-sub">Un rappel le matin de votre jour de bilan.</div></div>
         <div class="switch" id="rp-sw-bilan" onclick="toggleRappel('bilan')" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div></div>
+      <div class="settings-row"><div class="settings-row-txt"><div class="settings-row-lbl">Encouragements de mon bin&#244;me</div><div class="settings-row-sub">Une notification quand la personne avec qui vous faites un d&#233;fi ou un duel vous encourage.</div></div>
+        <div class="switch" id="rp-sw-encouragements" onclick="toggleRappel('encouragements')" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div></div>
       <div class="settings-row"><div class="settings-row-txt"><div class="settings-row-lbl">Par e-mail si pas de notifications</div><div class="settings-row-sub">Pes&#233;e et bilan uniquement, pour les appareils o&#249; les notifications ne sont pas activ&#233;es.</div></div>
         <div class="switch" id="rp-sw-email" onclick="toggleRappel('email')" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div></div>
     </div>
@@ -4714,7 +4716,7 @@ var CS_RAPPELS_FN = SURL + '/functions/v1/rappels-push';
 function csPushSupported(){ return ('serviceWorker' in navigator) && ('PushManager' in window) && ('Notification' in window); }
 function csIsIOS(){ return /iphone|ipad|ipod/i.test(navigator.userAgent); }
 function csB64ToU8(b){ b = b.replace(/-/g,'+').replace(/_/g,'/'); while(b.length%4) b+='='; var r = atob(b), a = new Uint8Array(r.length); for(var i=0;i<r.length;i++) a[i]=r.charCodeAt(i); return a; }
-function csRappelPrefs(){ return Object.assign({pesee:true, repas:true, bilan:true, email:true}, (PROF && PROF.rappels) || {}); }
+function csRappelPrefs(){ return Object.assign({pesee:true, repas:true, bilan:true, encouragements:true, email:true}, (PROF && PROF.rappels) || {}); }
 
 async function csCurrentSub(){
   if(!csPushSupported()) return null;
@@ -4764,7 +4766,7 @@ async function renderRappelsCard(){
   var st = document.getElementById('rp-status'), act = document.getElementById('rp-actions');
   if(!st || !act) return;
   var prefs = csRappelPrefs();
-  ['pesee','repas','bilan','email'].forEach(function(k){ var sw=document.getElementById('rp-sw-'+k); if(sw) sw.classList.toggle('on', prefs[k]!==false); });
+  ['pesee','repas','bilan','encouragements','email'].forEach(function(k){ var sw=document.getElementById('rp-sw-'+k); if(sw) sw.classList.toggle('on', prefs[k]!==false); });
   if(!csPushSupported()){
     st.innerHTML = (csIsIOS() && !csIsStandalone())
       ? 'Sur iPhone, les notifications fonctionnent une fois Cap Sant\u00e9 ajout\u00e9 \u00e0 l\u2019\u00e9cran d\u2019accueil : touchez <b>Partager</b> \u2192 <b>Sur l\u2019\u00e9cran d\u2019accueil</b>, puis ouvrez l\u2019app depuis l\u2019ic\u00f4ne. En attendant, les rappels de pes\u00e9e et de bilan arrivent par e-mail.'

@@ -187,3 +187,23 @@ body { color:var(--cs-ink); padding-bottom:110px !important; }
 /* Les anciennes cartes deviennent de simples conteneurs */
 .chal-card.cs-chal { background:none; border:none; box-shadow:none; padding:0; margin:0; display:flex; flex-direction:column; gap:12px; border-radius:20px; }
 .empty { text-align:center; padding:24px 12px; color:var(--cs-muted); font-size:14px; }
+
+/* Encourager son binôme */
+.cs-sheet-bg { position:fixed; inset:0; z-index:300; background:rgba(19,36,26,.45); display:flex; align-items:flex-end; justify-content:center; animation:cs-fond .2s ease-out both; }
+.cs-sheet { width:100%; max-width:480px; background:#fff; border-radius:24px 24px 0 0; padding:10px 18px calc(18px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:12px; animation:cs-monte-sheet .25s ease-out both; }
+@media (min-width:700px){ .cs-sheet-bg { align-items:center; } .cs-sheet { border-radius:24px; padding-bottom:18px; } }
+.cs-sheet-grip { width:40px; height:4px; border-radius:999px; background:var(--cs-line2); align-self:center; }
+.cs-sheet-t { font-family:'Lora',Georgia,serif; font-size:20px; font-weight:700; color:var(--cs-ink); }
+.cs-cheer-opts { display:flex; flex-direction:column; gap:8px; }
+.cs-cheer-opt { display:flex; align-items:center; gap:12px; min-height:54px; padding:10px 14px; border-radius:16px; border:1px solid var(--cs-line); background:#fff; box-shadow:0 2px 0 #e6e0d4; font:600 15px 'Inter',sans-serif; color:var(--cs-ink); text-align:left; cursor:pointer; }
+.cs-cheer-opt .e, .cs-cheer-in .e { font-size:22px; line-height:1; flex-shrink:0; }
+.cs-cheer-opt:hover, .cs-cheer-opt:focus-visible { border-color:var(--cs-orange); outline:none; }
+.cs-cheer-opt.busy { background:var(--cs-green-l); }
+.cs-cheer-opt:disabled { cursor:default; }
+.cs-cheer-in { display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:16px; background:#fdf0e6; border:1px solid #f3d2b9; }
+.cs-cheer-in > span:last-child { display:flex; flex-direction:column; gap:2px; font-size:13px; color:var(--cs-muted, #5c5852); }
+.cs-cheer-in b { font-size:15px; color:var(--cs-ink); }
+.cs-cheer-in.neuf { animation:cs-fond .4s ease-out both; }
+@keyframes cs-fond { from { opacity:0; } to { opacity:1; } }
+@keyframes cs-monte-sheet { from { transform:translateY(24px); opacity:0; } to { transform:none; opacity:1; } }
+@media (prefers-reduced-motion: reduce){ .cs-sheet-bg, .cs-sheet, .cs-cheer-in.neuf { animation:none; } }
