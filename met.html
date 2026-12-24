@@ -45,10 +45,26 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 #activity-section { display:none; }
 #activity-section.show { display:block; }
 
-.act-row { display:grid; grid-template-columns:1fr 90px 36px; gap:8px; margin-bottom:9px; align-items:center; }
+.act-row { display:flex; flex-direction:column; gap:10px; padding:12px; margin-bottom:10px; border:1px solid var(--border); border-radius:12px; background:var(--card); }
+.act-top { display:grid; grid-template-columns:1fr 36px; gap:8px; align-items:center; }
+.act-days { display:grid; grid-template-columns:repeat(7, minmax(0,1fr)); gap:5px; }
+.act-day { min-height:40px; border-radius:10px; border:1.5px solid var(--border2); background:var(--card); color:var(--text); font:700 .82rem 'Inter',sans-serif; cursor:pointer; padding:0; }
+.act-day.on { background:var(--gold); border-color:var(--gold); color:#fff; }
+.act-dur { display:flex; align-items:center; gap:8px; flex-wrap:wrap; font-size:.8rem; color:var(--text2); }
+.act-dur input { width:80px; }
+.act-sum { margin-left:auto; font-size:.78rem; color:var(--text2); }
+.act-warn { font-size:.76rem; color:#a3501e; }
+.mode-opt { display:block; width:100%; text-align:left; padding:12px 14px; border-radius:12px; border:2px solid var(--border); background:var(--card); cursor:pointer; font-family:'Inter',sans-serif; color:var(--text); margin-bottom:8px; }
+.mode-opt.on { border-color:var(--gold); background:var(--gold-l); }
+.mode-opt b { font-size:.9rem; } .mode-opt span { display:block; font-size:.78rem; color:var(--text2); margin-top:3px; line-height:1.45; }
+.mode-reco { display:inline-block; margin-left:6px; padding:1px 8px; border-radius:999px; background:var(--sage-l); color:var(--sage); font-size:.68rem; font-weight:600; vertical-align:middle; }
+.tip-card { padding:14px 16px; border-radius:12px; background:#fbeee4; margin-bottom:14px; font-size:.84rem; line-height:1.55; display:none; }
+.tip-card.show { display:block; }
+.tip-card button { margin-top:10px; padding:9px 14px; border-radius:999px; border:none; background:var(--gold); color:#fff; font:600 .82rem 'Inter',sans-serif; cursor:pointer; }
 .act-row select, .act-row input { padding:10px 11px; background:var(--card2); border:1px solid var(--border); border-radius:9px; color:var(--text); font-size:.85rem; outline:none; font-family:'Inter',sans-serif; }
 .act-row select:focus, .act-row input:focus { border-color:rgba(45,79,28,0.4); }
 .act-row input { text-align:center; }
+.act-row select { width:100%; }
 .act-del { width:36px; height:36px; border-radius:9px; background:var(--rose-l); border:1px solid rgba(139,42,42,0.25); color:var(--rose); cursor:pointer; font-size:.9rem; }
 .act-del:hover { background:rgba(139,42,42,0.15); }
 
@@ -83,7 +99,7 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 <div class="wrap">
   <div class="hero">
     <h1>Précision de l'activité physique</h1>
-    <p>Plus vous êtes précis, plus votre objectif calorique le sera. Cette page calcule exactement les calories brûlées par votre activité réelle, à partir des valeurs scientifiques MET.</p>
+    <p>Indiquez vos séances habituelles une seule fois : l’app s’en souvient chaque semaine, sans rien vous demander. Les calories sont calculées à partir des valeurs scientifiques MET.</p>
   </div>
 
   <div class="card">
@@ -120,9 +136,20 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
     </div>
   </div>
 
+  <div class="card" id="mode-card" style="display:none">
+    <div class="card-hdr"><span>🎯 Votre objectif du jour</span></div>
+    <div class="card-body" role="radiogroup" aria-label="Votre objectif du jour">
+      <button type="button" class="mode-opt" id="mode-stable" role="radio" onclick="setMode('stable')"><b>Le même tous les jours</b><span id="reco-stable" class="mode-reco" style="display:none">Conseillé pour vous</span><span>Calculé sur votre semaine. Rien ne bouge d’un jour à l’autre, même si vous sautez une séance.</span></button>
+      <button type="button" class="mode-opt" id="mode-jour" role="radio" onclick="setMode('jour')"><b>Selon le jour</b><span id="reco-jour" class="mode-reco" style="display:none">Conseillé pour vous</span><span>Un peu plus les jours de séance, un peu moins les jours de repos. Un geste sur l’accueil suffit si vous sautez une séance.</span></button>
+    </div>
+  </div>
+
+  <div class="tip-card" id="doux-tip" role="status"></div>
+
   <div class="result-card" id="result-card">
     <div class="result-val" id="result-val">+0 kcal</div>
     <div class="result-lbl">en moyenne par jour grâce à votre activité physique</div>
+    <div class="result-lbl" id="result-plan" style="margin-top:6px"></div>
   </div>
 
   <button class="btn btn-gold" id="save-btn" onclick="saveActivity()">Enregistrer mon activité</button>
@@ -131,6 +158,7 @@ body { font-family:'Inter',sans-serif; background:var(--bg); color:var(--text); 
 <div class="toast" id="toast"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="sport-planning.js?v=1"></script>
 <script>
 var SURL = 'https://ojzjihzsycsfkcsjptrm.supabase.co';
 var SKEY = 'sb_publishable_OKU12WCtb6kR3PVJL9Sw0A_s1_ocdhl';
@@ -138,6 +166,7 @@ var sb = supabase.createClient(SURL, SKEY);
 
 var USER=null, PROF=null;
 var hasActivity = null;
+var MODE = 'stable', MODE_CHOISI = false, SAUTS = {};
 var rowCount = 0;
 
 var toastT=null;
@@ -218,22 +247,28 @@ function buildSelectOptions(){
   }).join('');
 }
 
-function addActivityRow(prefillMet, prefillHours, prefillName){
+function addActivityRow(prefillMet, prefillHours, prefillName, prefillJours, prefillMinutes){
   rowCount++;
   var id = 'row-'+rowCount;
   var div = document.createElement('div');
   div.className = 'act-row';
   div.id = id;
-  div.innerHTML = '<select onchange="computeResult()">'+buildSelectOptions()+'</select>'
-    + '<input type="number" placeholder="h/sem" min="0" step="0.5" value="'+(prefillHours||1)+'" onchange="computeResult()" oninput="computeResult()">'
-    + '<button class="act-del" onclick="document.getElementById(\''+id+'\').remove();computeResult()">✕</button>';
+  var jours = Array.isArray(prefillJours) ? prefillJours : [];
+  var minutes = prefillMinutes || (jours.length && prefillHours ? Math.round(prefillHours*60/jours.length) : 60);
+  // Ancien réglage sans jours : on garde ses heures par semaine tant qu'aucun jour n'est choisi.
+  div.dataset.legacyHours = (!jours.length && prefillHours) ? String(prefillHours) : '';
+  div.innerHTML = '<div class="act-top"><select aria-label="Activité" onchange="computeResult()">'+buildSelectOptions()+'</select>'
+    + '<button type="button" class="act-del" aria-label="Retirer cette activité" onclick="document.getElementById(\''+id+'\').remove();computeResult()">✕</button></div>'
+    + '<div class="act-days" role="group" aria-label="Jours de séance">'+CS_SPORT.JOURS_COURTS.map(function(l, i){
+        return '<button type="button" class="act-day'+(jours.indexOf(i)>=0?' on':'')+'" data-i="'+i+'" aria-pressed="'+(jours.indexOf(i)>=0)+'" aria-label="'+CS_SPORT.JOURS[i]+'" onclick="toggleDay(this)">'+l+'</button>';
+      }).join('')+'</div>'
+    + '<div class="act-dur"><label for="'+id+'-min">Durée d’une séance</label><input id="'+id+'-min" type="number" class="act-min" min="5" max="600" step="5" value="'+minutes+'" oninput="computeResult()"> min<span class="act-sum"></span></div>'
+    + '<div class="act-warn"'+(div.dataset.legacyHours ? '' : ' style="display:none"')+'>Choisissez vos jours de séance : en attendant, l’app garde votre ancien réglage ('+(prefillHours||0)+' h par semaine).</div>';
   document.getElementById('activity-rows').appendChild(div);
   if(prefillMet){
     var sel = div.querySelector('select');
-    // Plusieurs activités partagent parfois le même coefficient MET (ex:
-    // marche et musculation légère = 3.5) — sélectionner uniquement par
-    // valeur MET reprendrait la première trouvée, pas forcément la bonne.
-    // On retrouve l'option par son NOM exact quand on le connaît.
+    // Plusieurs activités partagent parfois le même coefficient MET : on
+    // retrouve l'option par son nom exact quand on le connaît.
     var matched = false;
     if(prefillName){
       for(var i=0;i<sel.options.length;i++){
@@ -244,6 +279,20 @@ function addActivityRow(prefillMet, prefillHours, prefillName){
   }
   computeResult();
 }
+function toggleDay(btn){
+  btn.classList.toggle('on');
+  btn.setAttribute('aria-pressed', btn.classList.contains('on'));
+  computeResult();
+}
+function rowData(row){
+  var sel = row.querySelector('select');
+  var jours = [].slice.call(row.querySelectorAll('.act-day.on')).map(function(b){ return +b.dataset.i; });
+  var minutes = Math.max(0, parseFloat(row.querySelector('.act-min').value) || 0);
+  var legacy = parseFloat(row.dataset.legacyHours) || 0;
+  var heures = jours.length ? jours.length*minutes/60 : legacy;
+  return { nom: sel.options[sel.selectedIndex].text, met: parseFloat(sel.value), jours: jours, minutes: minutes, heures_semaine: Math.round(heures*100)/100 };
+}
+function setMode(m){ MODE = m; MODE_CHOISI = true; computeResult(); }
 
 function setHasActivity(val){
   hasActivity = val;
@@ -259,16 +308,23 @@ function setHasActivity(val){
 function computeResult(){
   if(!hasActivity){
     document.getElementById('result-card').classList.remove('show');
+    renderModeAndTip(0);
     return;
   }
   var poids = (PROF && PROF.poids) || 70;
   var rows = document.querySelectorAll('.act-row');
   var weeklyExerciseKcal = 0;
+  var seances = 0;
   rows.forEach(function(row){
-    var met = parseFloat(row.querySelector('select').value);
-    var hours = parseFloat(row.querySelector('input').value) || 0;
-    weeklyExerciseKcal += met * poids * hours;
+    var d = rowData(row);
+    weeklyExerciseKcal += d.met * poids * d.heures_semaine;
+    seances += d.jours.length;
+    var sum = row.querySelector('.act-sum');
+    if(sum) sum.textContent = d.jours.length ? d.jours.length+' fois · '+CS_SPORT.fmtDuree(d.minutes) : '';
+    var warn = row.querySelector('.act-warn');
+    if(warn) warn.style.display = (!d.jours.length && row.dataset.legacyHours) ? '' : 'none';
   });
+  renderModeAndTip(seances);
   var dailyExerciseKcal = weeklyExerciseKcal / 7;
 
   // Formule MET standard : kcal = MET × poids(kg) × durée(heures).
@@ -282,8 +338,43 @@ function computeResult(){
   var totalDaily = dailyExerciseKcal + dailyStepsKcal;
 
   document.getElementById('result-val').textContent = '+'+Math.round(totalDaily)+' kcal';
+  document.getElementById('result-plan').textContent = MODE === 'jour' && seances
+    ? 'Votre objectif suivra votre planning : un peu plus les jours de séance, un peu moins les jours de repos.'
+    : (seances ? 'Le même objectif chaque jour, calculé sur votre semaine.' : '');
   document.getElementById('result-card').classList.add('show');
   return totalDaily;
+}
+
+function renderModeAndTip(seances){
+  var card = document.getElementById('mode-card'), tip = document.getElementById('doux-tip');
+  if(!card) return;
+  card.style.display = (hasActivity && seances) ? '' : 'none';
+  if(!MODE_CHOISI && seances >= 5) MODE = 'stable';
+  ['stable','jour'].forEach(function(m){
+    var b = document.getElementById('mode-'+m);
+    b.classList.toggle('on', MODE === m); b.setAttribute('aria-checked', MODE === m);
+  });
+  document.getElementById('reco-stable').style.display = seances >= 5 ? 'inline-block' : 'none';
+  var perte = PROF && PROF.objectif === 'perte';
+  var doux = PROF && PROF.rythme_perte === 'doux';
+  if(hasActivity && seances >= 5 && perte && !doux){
+    tip.innerHTML = '<b>'+seances+' séances par semaine</b><br>Avec autant d’entraînement, perdre vite fatigue et fait baisser les performances. Le rythme <b>Doux</b> est conseillé'
+      + (PROF.rythme_perte === 'soutenu' ? ' (le rythme Soutenu n’est plus appliqué : l’app reste au plus au rythme Standard).' : '.')
+      + '<br><button type="button" onclick="passerDoux()">Passer au rythme Doux</button>';
+    tip.classList.add('show');
+  } else if(hasActivity && seances >= 5 && perte && doux){
+    tip.innerHTML = '<b>'+seances+' séances par semaine</b><br>Vous êtes au rythme Doux : c’est le bon choix avec autant d’entraînement.';
+    tip.classList.add('show');
+  } else {
+    tip.classList.remove('show');
+  }
+}
+async function passerDoux(){
+  var r = await sb.from('profiles').update({ rythme_perte: 'doux' }).eq('id', USER.id);
+  if(r.error){ toast('❌ '+r.error.message); return; }
+  PROF.rythme_perte = 'doux';
+  toast('✅ Rythme Doux enregistré');
+  computeResult();
 }
 
 async function saveActivity(){
@@ -295,11 +386,12 @@ async function saveActivity(){
   if(hasActivity){
     var total = computeResult() || 0;
     var rows = document.querySelectorAll('.act-row');
-    var detail = { activities: [], steps: parseFloat(document.getElementById('steps-input').value)||0 };
-    rows.forEach(function(row){
-      var sel = row.querySelector('select');
-      detail.activities.push({ nom: sel.options[sel.selectedIndex].text, met: parseFloat(sel.value), heures_semaine: parseFloat(row.querySelector('input').value)||0 });
-    });
+    // On garde les « pas aujourd'hui » des 14 derniers jours seulement.
+    var limite = new Date(); limite.setDate(limite.getDate()-14);
+    var lim = limite.getFullYear()+'-'+String(limite.getMonth()+1).padStart(2,'0')+'-'+String(limite.getDate()).padStart(2,'0');
+    var sauts = {}; Object.keys(SAUTS).forEach(function(k){ if(k >= lim) sauts[k] = true; });
+    var detail = { activities: [], steps: parseFloat(document.getElementById('steps-input').value)||0, mode: MODE, sauts: sauts };
+    rows.forEach(function(row){ var d = rowData(row); if(d.heures_semaine > 0) detail.activities.push(d); });
     data.activite_met_kcal = Math.round(total);
     data.activite_met_detail = JSON.stringify(detail);
   }
@@ -327,8 +419,13 @@ async function loadProfile(){
     try{
       var detail = JSON.parse(PROF.activite_met_detail);
       if(detail.activities && detail.activities.length){
+        MODE = detail.mode === 'jour' ? 'jour' : 'stable'; MODE_CHOISI = !!detail.mode;
+        SAUTS = detail.sauts || {};
+        // Les lignes enregistrées d'abord : setHasActivity n'ajoute une ligne
+        // vide que s'il n'y en a aucune (avant, une ligne « Cyclisme route »
+        // de plus apparaissait à chaque ouverture).
+        detail.activities.forEach(function(a){ addActivityRow(a.met, a.heures_semaine, a.nom, a.jours, a.minutes); });
         setHasActivity(true);
-        detail.activities.forEach(function(a){ addActivityRow(a.met, a.heures_semaine, a.nom); });
         if(detail.steps) document.getElementById('steps-input').value = detail.steps;
       } else {
         setHasActivity(false);

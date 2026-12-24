@@ -716,6 +716,35 @@ body {
 .plan-cat-food { font-size:.78rem; color:var(--text); margin-top:4px; font-style:italic; }
 .plan-cat-alts { display:flex; flex-wrap:wrap; gap:5px; margin-top:7px; }
 .plan-alt-chip { font-size:.7rem; padding:3px 9px; border-radius:999px; border:1px solid currentColor; background:var(--card); }
+.pc-seg { display:flex; gap:4px; padding:4px; border-radius:999px; background:var(--bg2); margin:0 0 14px; }
+.pc-seg button { flex:1; min-height:40px; border-radius:999px; border:none; background:transparent; color:var(--text); font:600 .84rem 'Inter',sans-serif; cursor:pointer; }
+.pc-seg button.on { background:var(--card); box-shadow:0 2px 0 rgba(26,25,22,0.08); }
+.pc-bloc { padding:12px 12px 12px 16px; border-radius:14px; background:var(--card); border:1px solid var(--border); margin:0 0 10px; display:flex; flex-direction:column; gap:8px; }
+.pc-tete { display:flex; align-items:center; gap:8px; }
+.pc-point { width:11px; height:11px; border-radius:4px; flex-shrink:0; }
+.pc-fam { font-size:.72rem; font-weight:700; letter-spacing:.5px; text-transform:uppercase; }
+.pc-main { margin-left:auto; padding:3px 10px; border-radius:999px; font-size:.74rem; font-weight:600; white-space:nowrap; }
+.pc-choix { display:flex; justify-content:space-between; align-items:baseline; gap:10px; font-size:1rem; font-weight:600; }
+.pc-choix b { font-size:.86rem; white-space:nowrap; }
+.pc-note { font-size:.78rem; color:var(--text2); line-height:1.45; }
+.pc-chips { display:flex; flex-wrap:wrap; gap:6px; }
+.pc-chip { min-height:36px; padding:0 12px; border-radius:999px; border:1.5px solid var(--border2); background:var(--card); color:var(--text); font:500 .8rem 'Inter',sans-serif; cursor:pointer; }
+.pc-autres { font-size:.8rem; color:var(--text2); margin:2px 2px 10px; line-height:1.5; }
+.pc-mange { width:100%; min-height:46px; border-radius:999px; border:none; background:var(--gold); color:#fff; font:600 .9rem 'Inter',sans-serif; cursor:pointer; box-shadow:0 3px 0 #1c3311; }
+.pc-mange:disabled { opacity:.6; cursor:default; }
+.pc-jour { background:var(--card); border:1px solid var(--border); border-radius:var(--r); padding:0 16px 6px; margin-bottom:14px; overflow:hidden; }
+.pc-jour-haut { margin:0 -16px 4px; padding:14px 16px; background:#13241a; color:#f3efe6; display:flex; flex-direction:column; gap:3px; }
+.pc-jour-haut .pc-k { font-size:.68rem; font-weight:700; letter-spacing:.5px; text-transform:uppercase; color:#c7dbb5; }
+.pc-jour-haut b { font-family:'Lora',serif; font-size:1.1rem; }
+.pc-jour-haut span:last-child { font-size:.78rem; color:#c9c4b8; }
+.pc-ligne { padding:10px 0; border-bottom:1px solid var(--border); }
+.pc-ligne:last-child { border-bottom:none; }
+.pc-ltete { display:flex; align-items:center; gap:8px; font-size:.88rem; font-weight:600; margin-bottom:7px; }
+.pc-compte { margin-left:auto; font-size:.78rem; }
+.pc-cases { display:flex; gap:5px; }
+.pc-case { flex:1; max-width:44px; height:16px; border-radius:5px; border:1.5px dashed var(--border2); box-sizing:border-box; background:var(--card); }
+.pc-case.plein { border:none; box-shadow:inset 0 -3px 0 rgba(0,0,0,0.18); }
+@media print { .pc-seg, .pc-chips, .pc-mange { display:none !important; } .pc-bloc { box-shadow:none !important; border:1px solid #999; } }
 .print-plan-btn { display:flex; align-items:center; justify-content:center; gap:6px; width:100%; margin-top:14px; padding:10px; border-radius:12px; border:1px solid var(--border2); background:var(--card); font-size:.82rem; font-weight:600; color:var(--text); cursor:pointer; }
 @media print {
   /* Ne garder que le plan lui-même à l'impression -- pas la nav, pas le
@@ -957,6 +986,9 @@ body {
   <!-- PROCHAINE ACTION : une seule chose à faire maintenant -->
   <div class="na-card" id="next-action" style="display:none"></div>
 
+  <!-- SÉANCE DU JOUR : ligne discrète tirée du planning sportif (met.html), sans notification -->
+  <div class="na-card" id="seance-card" style="display:none;background:var(--card);border-color:var(--border)"></div>
+
   <!-- PROGRESSION VERS L'OBJECTIF : tendance lissée du poids + projection -->
   <div class="capp-card" id="cap-progress" style="display:none"></div>
 
@@ -1148,6 +1180,7 @@ body {
     <span id="mealplan-mode-badge" class="mp-mode-badge"></span>
   </div>
   <p id="mealplan-mode-note" style="font-size:.82rem;color:var(--text2);margin-bottom:14px;line-height:1.6"></p>
+  <div id="pc-seg-zone"></div>
   <div id="mealplan-diabetes-note" style="display:none;background:var(--sage-l);border:1px solid rgba(74,122,58,0.25);border-radius:11px;padding:12px 15px;margin-bottom:16px;font-size:.83rem;color:var(--sage);line-height:1.55"></div>
   <div id="mp-day-validated" style="display:none"></div>
   <div class="card mb-12" id="mp-totals-card">
@@ -1160,6 +1193,7 @@ body {
     <div class="card-body" id="mp-micro-body"></div>
   </div>
   <div id="mp-alerts" class="mb-12"></div>
+  <div id="pc-jour-zone"></div>
   <div id="mealplan-content"></div>
   <button class="print-plan-btn" id="print-plan-btn" onclick="window.print()" style="display:none">&#128424;&#65039; Imprimer mon plan</button>
   <button class="btn btn-secondary btn-full" id="mp-regen-btn" onclick="regenerateMealPlan()" style="display:none">&#128260; R&#233;g&#233;n&#233;rer le plan g&#233;n&#233;rique</button>
@@ -1297,8 +1331,8 @@ body {
       </div>
       <div class="settings-row" id="color-plan-card" style="display:none">
         <div class="settings-row-txt">
-          <div class="settings-row-lbl">Plan par code couleur <span style="font-size:.6rem;background:var(--rose-l);color:var(--rose);padding:2px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.3px;vertical-align:middle">Test admin</span></div>
-          <div class="settings-row-sub">Affiche vos repas par cat&#233;gorie color&#233;e (prot&#233;ines, f&#233;culents...) avec des alternatives, plut&#244;t qu'un seul aliment impos&#233; en grammes.</div>
+          <div class="settings-row-lbl">Mon plan par couleurs</div>
+          <div class="settings-row-sub">Composez vos repas couleur par couleur : vous choisissez l&#8217;aliment, la quantit&#233; s&#8217;adapte. Votre journ&#233;e se compte en portions, sans calories.</div>
         </div>
         <div class="switch" id="color-plan-switch" onclick="toggleColorPlanMode()" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div>
       </div>
@@ -1309,7 +1343,7 @@ body {
         </div>
         <div class="switch" id="nutrition-advice-pathology-consent-switch" onclick="toggleNutritionAdvicePathologyConsent()" style="width:46px;height:26px;border-radius:999px;background:var(--border2);position:relative;cursor:pointer;flex-shrink:0;transition:background .2s"></div>
       </div>
-      <div class="settings-row">
+      <div class="settings-row" id="sport-advice-consent-card" style="display:none">
         <div class="settings-row-txt">
           <div class="settings-row-lbl">Adapter les conseils &#224; mon activit&#233; sportive <span style="font-size:.6rem;background:var(--rose-l);color:var(--rose);padding:2px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.3px;vertical-align:middle">Test admin</span></div>
           <div class="settings-row-sub">R&#233;serv&#233; pour l'instant, en pr&#233;paration.</div>
@@ -1656,7 +1690,9 @@ body {
 <!-- R&#232;gles nutritionnelles partag&#233;es (diab&#232;te, c&#339;liaque &#224; venir, FODMAP &#224;
      venir) &#8212; m&#234;me fichier inclus dans plan-fixe.html et recette.html,
      pour qu'une correction faite ici profite partout automatiquement. -->
-<script src="objectif-poids.js?v=1"></script>
+<script src="sport-planning.js?v=1"></script>
+<script src="plan-couleurs.js?v=1"></script>
+<script src="objectif-poids.js?v=2"></script>
 <script src="defis-commun.js?v=1"></script>
 <script src="regles-pathologies.js?v=11"></script>
 <script src="recettes-data.js?v=2"></script>
@@ -1944,8 +1980,12 @@ function calcTargets(){
   // ajoute le calcul MET exact par-dessus \u2014 pour \u00e9viter de compter le sport
   // deux fois (une fois dans le multiplicateur, une fois dans le MET pr\u00e9cis).
   var hasMetData = p.activite_met_kcal && p.activite_met_kcal > 0;
+  // Planning sportif (met.html) : en mode « selon le jour », les calories
+  // d'activité sont celles des séances prévues aujourd'hui ; sinon la
+  // moyenne de la semaine, comme avant.
+  var metJour = (hasMetData && window.CS_SPORT) ? CS_SPORT.metKcalDuJour(p, today()) : p.activite_met_kcal;
   var tdee = hasMetData
-    ? bmr*1.2 + p.activite_met_kcal
+    ? bmr*1.2 + metJour
     : bmr*(af[act]||1.2);
   var objectif = p.objectif || (pathos.indexOf('obesity')>=0 ? 'perte' : 'maintien');
   var kcal=tdee;
@@ -4062,8 +4102,38 @@ function dismissDuoChallengeAlert(key, skipRefresh){
 // Toute la logique est dans mode-focus.js (fichier d\u00e9di\u00e9 \u00e0 cette
 // fonctionnalit\u00e9, pour la garder isol\u00e9e et plus simple \u00e0 d\u00e9boguer).
 
+// ── Séance du jour (planning sportif réglé une fois dans met.html) ──
+// Aucune question ni notification : on affiche ce qui est prévu, et un
+// bouton « Pas aujourd'hui » pour les exceptions. En mode « le même tous
+// les jours », sauter une séance ne change pas l'objectif.
+function renderSeanceCard(){
+  var el = document.getElementById('seance-card'); if(!el) return;
+  if(!window.CS_SPORT || !PROF){ el.style.display = 'none'; return; }
+  var j = today(), seances = CS_SPORT.seancesDuJour(PROF, j);
+  if(!seances.length){ el.style.display = 'none'; return; }
+  var saute = CS_SPORT.estSaute(PROF, j), stable = CS_SPORT.mode(PROF) === 'stable';
+  var quoi = seances.map(function(x){ return x.nom + (x.minutes ? ' ' + CS_SPORT.fmtDuree(x.minutes) : ''); }).join(' + ');
+  var ico = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="'+(saute?'#5c5852':'#3f6a31')+'" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="14" cy="4.5" r="2"></circle><path d="M8 21l3-6 3 2v4M6 12l3-3 4 1 3 3 3 1"></path></svg>';
+  el.innerHTML = '<div class="na-ico" style="background:'+(saute?'var(--bg2)':'var(--sage-l)')+'">'+ico+'</div>'
+    + '<div class="na-body"><div class="na-ttl">'+(saute ? 'Pas de séance aujourd’hui' : 'Séance prévue · '+esc(quoi))+'</div>'
+    + '<div class="na-txt">'+(saute ? (stable ? 'Votre objectif ne change pas : il est calculé sur la semaine.' : 'Objectif du jour ajusté.') : (stable ? 'D’après votre planning.' : 'D’après votre planning · objectif du jour ajusté.'))+'</div></div>'
+    + '<button type="button" class="na-btn" style="background:var(--card);color:var(--text);border:1px solid var(--border2)" onclick="toggleSeanceDuJour()">'+(saute ? 'Annuler' : 'Pas aujourd’hui')+'</button>';
+  el.style.display = 'flex';
+}
+async function toggleSeanceDuJour(){
+  var d = CS_SPORT.detail(PROF); if(!d) return;
+  var j = today(); d.sauts = d.sauts || {};
+  if(d.sauts[j]) delete d.sauts[j]; else d.sauts[j] = true;
+  var txt = JSON.stringify(d);
+  var r = await sb.from('profiles').update({ activite_met_detail: txt }).eq('id', USER.id);
+  if(r.error){ toast('\u274c '+r.error.message); return; }
+  PROF.activite_met_detail = txt;
+  refreshDash();
+}
+
 async function refreshDash(){
   var p=PROF||{};
+  renderSeanceCard();
   var pathos=p.pathologies||[];
   var tgt=calcTargets();
   renderMotivationCards();
@@ -4516,7 +4586,8 @@ function csTdee(p){
   var w=p.poids||70,h=p.taille||170,a=p.age||35,g=p.sexe||'F';
   var bmr=g==='M'?10*w+6.25*h-5*a+5:10*w+6.25*h-5*a-161;
   var af={sedentary:1.2,light:1.375,moderate:1.55,active:1.725,sportif:1.9};
-  return (p.activite_met_kcal>0) ? bmr*1.2+p.activite_met_kcal : bmr*(af[p.activite||'sedentary']||1.2);
+  var metJour = (p.activite_met_kcal>0 && window.CS_SPORT) ? CS_SPORT.metKcalDuJour(p, today()) : p.activite_met_kcal;
+  return (p.activite_met_kcal>0) ? bmr*1.2+metJour : bmr*(af[p.activite||'sedentary']||1.2);
 }
 
 // Défis à deux : ma progression est mise à jour depuis le tableau de bord
@@ -7284,6 +7355,11 @@ function renderMealPlan(){
             gItems = scaleClassiqueToTarget(gItems, mealTarget, pathos);
           }
 
+          // Plan par couleurs : les choix de la personne (aliment d'une même
+          // famille, quantité équivalente) remplacent ceux de la recette.
+          var cItems = (window.CS_PLAN_COULEUR && CS_PLAN_COULEUR.actif()) ? CS_PLAN_COULEUR.appliquer(mid, gItems) : null;
+          if(cItems) gItems = cItems.map(function(o){ return { food:o.food, qty:o.qty }; });
+
           gItems.forEach(function(it){ combinedT.kcal+=it.food.kcal*it.qty/100; combinedT.prot+=it.food.prot*it.qty/100; combinedT.gluc+=it.food.gluc*it.qty/100; combinedT.lip+=it.food.lip*it.qty/100; combinedT.fibres+=pN2(it.food.fibres)*it.qty/100; combinedT.pot+=pN2(it.food.pot)*it.qty/100; combinedT.cal+=pN2(it.food.cal)*it.qty/100; combinedT.fer+=pN2(it.food.fer)*it.qty/100; combinedT.mg+=pN2(it.food.mg)*it.qty/100; combinedT.zn+=pN2(it.food.zn)*it.qty/100; });
           html += '<div class="card mb-12"><div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="card-title">'+meta.i+' '+meta.l
             +(mealData.recipeName?' \u00b7 <span style="color:var(--gold);font-weight:400">'+esc(mealData.recipeName)+'</span> <span style="font-size:.6rem;background:var(--gold-l);color:var(--gold);padding:1px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.4px">Suggestion</span>':'')+'</span>'
@@ -7291,8 +7367,9 @@ function renderMealPlan(){
             +(mealData.recipeId ? '<a class="mp-recipe-link" href="recette-prep.html?id='+mealData.recipeId+'" title="Voir la recette pas \u00e0 pas">\ud83d\udc68\u200d\ud83c\udf73 Recette</a>' : '')
             +'<button class="mp-swap" onclick="'+(PROF&&PROF.role==='admin'?'openAlternativesDrawer(\''+mid+'\')':'changeMealRecipe(\''+mid+'\')')+'" title="'+(PROF&&PROF.role==='admin'?'Voir des alternatives':'Changer de recette')+'">\u21c4</button>'
             +'</div></div><div class="card-body">';
-          if(PROF && PROF.color_plan_mode===true){
-            gItems.forEach(function(it){ html += renderColorPlanItem(it); });
+          if(cItems){
+            html += CS_PLAN_COULEUR.repas(mid, cItems);
+            CS_PLAN_COULEUR.memoriser(mid, cItems);
           } else {
             gItems.forEach(function(it){
               var kcal = Math.round(it.food.kcal*it.qty/100);
@@ -7402,6 +7479,7 @@ function renderMealPlan(){
     }
 
     document.getElementById('mp-regen-btn').style.display = analysis ? 'none' : 'block';
+    if(window.CS_PLAN_COULEUR) CS_PLAN_COULEUR.apres(entries);
   });
 }
 
@@ -7523,7 +7601,7 @@ function renderProfile(){
   var focusSwitch = document.getElementById('focus-mode-switch');
   if(focusSwitch) focusSwitch.classList.toggle('on', p.hide_exact_kcal === true);
   var colorPlanCard = document.getElementById('color-plan-card');
-  if(colorPlanCard) colorPlanCard.style.display = (p.role==='admin') ? 'flex' : 'none';
+  if(colorPlanCard) colorPlanCard.style.display = 'flex';
   var colorPlanSwitch = document.getElementById('color-plan-switch');
   if(colorPlanSwitch) colorPlanSwitch.classList.toggle('on', p.color_plan_mode === true);
   var cycleSwitch = document.getElementById('cycle-tracking-switch');
@@ -7533,6 +7611,8 @@ function renderProfile(){
   // 'block' écraserait cette mise en page en ligne, contrairement aux
   // anciennes .prof-card indépendantes où 'block' suffisait.
   if(nutritionConsentCard) nutritionConsentCard.style.display = (p.role==='admin') ? 'flex' : 'none';
+  var sportConsentCard = document.getElementById('sport-advice-consent-card');
+  if(sportConsentCard) sportConsentCard.style.display = (p.role==='admin') ? 'flex' : 'none';
   loadActiveChallengeSummary();
   var bilanDietLink = document.getElementById('bilan-dieteticien-link');
   if(bilanDietLink) bilanDietLink.style.display = (p.role==='admin') ? 'block' : 'none';
@@ -7790,7 +7870,7 @@ async function toggleColorPlanMode(){
   PROF.color_plan_mode = newVal;
   var sw = document.getElementById('color-plan-switch');
   if(sw) sw.classList.toggle('on', newVal);
-  toast(newVal ? '🎨 Plan par code couleur activé' : 'Plan par code couleur désactivé');
+  toast(newVal ? '🎨 Mon plan par couleurs activé' : 'Mon plan en grammes');
   if(typeof renderMealPlan==='function') renderMealPlan();
 }
 // Compléments alimentaires déjà pris -- profiles.supplements (text[]),

@@ -29,6 +29,9 @@
     p = p || {};
     var w = p.poids || 70;
     var pct = CS_RYTHMES[rythmeKey(p)].pct;
+    // Très sportif (5 séances ou plus prévues par semaine) : jamais au-delà du
+    // rythme Standard, un déficit trop fort fatigue et fait baisser les performances.
+    if(window.CS_SPORT && CS_SPORT.seancesSemaine(p) >= 5) pct = Math.min(pct, CS_RYTHMES.standard.pct);
     var deficit = w * (pct / 100) * KCAL_PAR_KG / 7;
     deficit = Math.min(deficit, (tdee || 2000) * 0.25, 750);
     if(p.poids_vise && w > p.poids_vise){
