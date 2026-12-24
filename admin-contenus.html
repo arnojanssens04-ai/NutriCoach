@@ -7,7 +7,7 @@
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#13241a">
 <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="admin-ui.css?v=4">
+<link rel="stylesheet" href="admin-ui.css?v=5">
 <style>
 .acts { display:flex; gap:8px; flex-wrap:wrap; }
 .lst { display:flex; flex-direction:column; }
@@ -21,6 +21,17 @@
 .hdr { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
 .hdr a { font-size:13px; font-weight:600; }
 .big { font-family:'Lora',Georgia,serif; font-size:30px; font-weight:700; line-height:34px; }
+.ali-scroll { max-height:1100px; overflow-y:auto; margin-right:-6px; padding-right:6px; }
+.ali-acts { display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.mini { min-height:40px; padding:0 14px; border-radius:999px; border:1px solid var(--line2); background:#fff; box-shadow:0 2px 0 #e6e0d4; font:600 13px 'Inter',sans-serif; color:var(--ink); cursor:pointer; }
+.mini.ok { background:var(--forest); border-color:var(--forest); color:#fff; box-shadow:0 2px 0 #1c3311; }
+.mini.del { color:var(--danger); border-color:transparent; box-shadow:none; background:transparent; }
+.ali-form { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px 10px; margin-top:10px; padding:12px; border-radius:14px; background:var(--card2); border:1px solid var(--line); }
+.ali-form label { display:flex; flex-direction:column; gap:4px; font-size:12px; font-weight:600; color:var(--muted); }
+.ali-form label.wide { grid-column:1 / -1; }
+.ali-form input { min-height:40px; padding:0 10px; border-radius:10px; border:1px solid var(--line2); font:500 14px 'Inter',sans-serif; color:var(--ink); background:#fff; width:100%; box-sizing:border-box; }
+.ali-live { grid-column:1 / -1; font-size:13px; line-height:19px; padding:8px 10px; border-radius:10px; }
+@media (max-width:560px){ .ali-form { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 </style>
 </head>
 <body>
@@ -52,10 +63,10 @@
     </section>
 
     <section class="g2">
-      <div class="card" style="display:flex;flex-direction:column;gap:8px">
+      <div class="card" id="aliments" style="display:flex;flex-direction:column;gap:8px">
         <div class="hdr"><h2>Aliments à vérifier</h2><a href="aliments.html">Ouvrir la liste des aliments</a></div>
         <span class="note" id="ali-sub"></span>
-        <div class="lst" id="ali"><span class="skel">Chargement…</span></div>
+        <div class="lst ali-scroll" id="ali"><span class="skel">Chargement…</span></div>
       </div>
       <div class="card" style="display:flex;flex-direction:column;gap:8px">
         <h2>Photo IA · 14 jours</h2>
@@ -69,9 +80,10 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="admin-ui.js?v=4"></script>
+<script src="admin-ui.js?v=5"></script>
 <script>
 CS_ADM.sidebar('contenus');
+var ME = null, ALI = [], NOMS = {}, EDIT_ID = null;
 var CAT = { nouveaute:['Nouveauté', 'info'], conseil:['Conseil diététique', 'ok'], astuce:['Astuce', 'warn'] };
 function dateIso(ts){ return ts ? ymd(new Date(ts)) : null; }
 
@@ -80,7 +92,7 @@ async function load(){
   var res = await Promise.all([
     sb.from('annonces').select('*').order('created_at', { ascending:false }).limit(50),
     sb.from('annonce_reactions').select('annonce_id,emoji'),
-    sb.from('profiles').select('id,role,created_at,last_seen_annonce_at'),
+    sb.from('profiles').select('id,role,prenom,nom,created_at,last_seen_annonce_at'),
     sb.from('changelog').select('*').order('created_at', { ascending:false }),
     fetchAll(function(){ return sb.from('aliments_custom').select('*').order('created_at', { ascending:false }); }),
     fetchAll(function(){ return sb.from('photo_scan_logs').select('created_at,user_id').gte('created_at', new Date(since14+'T00:00:00').toISOString()); })
@@ -89,9 +101,11 @@ async function load(){
   res.forEach(function(r, i){ if(r.error) errs.push(names[i]); });
   if(errs.length){ var e = document.getElementById('load-err'); e.hidden = false; e.className = 'err'; e.textContent = 'Certaines données n’ont pas pu être lues : '+errs.join(', ')+'.'; }
   var pat = (res[2].data || []).filter(function(p){ return p.role !== 'admin'; });
+  (res[2].data || []).forEach(function(p){ NOMS[p.id] = p; });
   renderAnnonces(res[0].data || [], res[1].data || [], pat);
   renderMaj(res[3].data || []);
-  renderAliments(res[4].data || []);
+  ALI = res[4].data || [];
+  renderAliments();
   renderPhoto(res[5].data || []);
 }
 
@@ -129,16 +143,29 @@ function renderMaj(C){
   }).join('');
 }
 
-// Contrôles automatiques des valeurs (pour 100 g) : ce qui mérite un second regard.
+// Contrôles automatiques des valeurs (pour 100 g). Volontairement sensibles :
+// au moindre doute, l'aliment est listé ; l'admin corrige ou clique « C'est correct ».
+var ALCOOL = /bi[eè]re|\bvin\b|cidre|whisky|vodka|rhum|\bgin\b|liqueur|ap[ée]ritif|porto|champagne|cocktail|alcool|pastis|martini|spritz/i;
+function num(v){ return v === null || v === undefined || v === '' || isNaN(Number(v)) ? null : Number(v); }
+// Empreinte des valeurs : « C'est correct » ne vaut que tant que ces valeurs ne changent pas.
+// (Même calcul dans la fonction rappels-push, pour le résumé du lundi.)
+function signature(f){
+  return JSON.stringify([String(f.nom || '').trim().toLowerCase(), num(f.kcal), num(f.prot), num(f.gluc), num(f.lip), num(f.fibres), num(f.sucres), num(f.ags), f.code_barres || null]);
+}
+function estVerifie(f){ return !!f.verifie_valeurs && f.verifie_valeurs === signature(f); }
 function verifs(f, tous){
-  var r = [], n = function(k){ var v = f[k]; return v === null || v === undefined || v === '' ? null : Number(v); };
+  var r = [], n = function(k){ return num(f[k]); };
   var kcal = n('kcal'), p = n('prot'), g = n('gluc'), l = n('lip'), fi = n('fibres'), su = n('sucres'), ags = n('ags');
   if(kcal === null) r.push('Calories manquantes');
   if(p === null || g === null || l === null) r.push('Protéines, glucides ou lipides manquants');
   if(kcal !== null && kcal > 900) r.push('Plus de 900 kcal pour 100 g : impossible pour un aliment');
-  if(kcal !== null && kcal > 30 && p !== null && g !== null && l !== null){
-    var atw = 4 * p + 4 * g + 9 * l + 2 * (fi || 0);
-    if(Math.abs(kcal - atw) / kcal > 0.2) r.push('Calories éloignées des nutriments (environ '+fmt(atw)+' kcal attendues)');
+  if(kcal !== null && kcal > 20 && !p && !g && !l) r.push('Protéines, glucides et lipides tous à 0 alors qu’il y a '+fmt(kcal)+' kcal');
+  else if(kcal !== null && kcal > 30 && p !== null && g !== null && l !== null){
+    var atw = 4 * p + 4 * g + 9 * l + 2 * (fi || 0), ecart = Math.round(Math.abs(kcal - atw) / kcal * 100);
+    if(ecart > 20){
+      if(kcal > atw && ALCOOL.test(f.nom || '')) r.push('Calories plus hautes que les nutriments (environ '+fmt(atw)+' kcal attendues) : l’alcool (7 kcal par gramme) n’est peut-être pas compté');
+      else r.push('Calories éloignées des nutriments : environ '+fmt(atw)+' kcal attendues, écart de '+ecart+' %');
+    }
   }
   if((p || 0) + (g || 0) + (l || 0) + (fi || 0) > 105) r.push('Plus de 100 g de nutriments pour 100 g');
   if(su !== null && g !== null && su > g + 0.5) r.push('Sucres supérieurs aux glucides');
@@ -154,19 +181,92 @@ function resume(f){
   if(f.kcal != null) x.push(fmt(f.kcal)+' kcal');
   if(f.prot != null) x.push('prot. '+fmtKg(f.prot, 1)+' g');
   if(f.gluc != null) x.push('gluc. '+fmtKg(f.gluc, 1)+' g');
+  if(f.sucres != null) x.push('dont sucres '+fmtKg(f.sucres, 1)+' g');
   if(f.lip != null) x.push('lip. '+fmtKg(f.lip, 1)+' g');
+  if(f.ags != null) x.push('dont saturés '+fmtKg(f.ags, 1)+' g');
   if(f.fibres != null) x.push('fibres '+fmtKg(f.fibres, 1)+' g');
   return x.join(' · ') + ' pour 100 g';
 }
-function renderAliments(F){
-  var bad = F.map(function(f){ return { f:f, r:verifs(f, F) }; }).filter(function(x){ return x.r.length; });
+function auteur(f){
+  var p = NOMS[f.created_by];
+  return (p ? (p.role === 'admin' ? 'vous ou un admin' : nomCourt(p)) : 'un compte supprimé') + (f.created_at ? ' · ' + ilYa(dateIso(f.created_at)) : '');
+}
+var CHAMPS = [['nom', 'Nom', 'text', true], ['kcal', 'Calories (kcal)'], ['prot', 'Protéines (g)'], ['gluc', 'Glucides (g)'], ['sucres', 'dont sucres (g)'],
+  ['lip', 'Lipides (g)'], ['ags', 'dont saturés (g)'], ['fibres', 'Fibres (g)'], ['code_barres', 'Code-barres', 'text']];
+function formHtml(f){
+  return '<form class="ali-form" onsubmit="saveAliment(event, \''+esc(f.id)+'\')" oninput="liveCheck(\''+esc(f.id)+'\')">'
+    + CHAMPS.map(function(c){
+      var v = f[c[0]] == null ? '' : String(f[c[0]]);
+      return '<label'+(c[3] ? ' class="wide"' : '')+'>'+esc(c[1])+'<input name="'+c[0]+'" '+(c[2] === 'text' ? 'type="text"' : 'type="number" step="any" min="0" inputmode="decimal"')+' value="'+esc(v)+'"'+(c[0] === 'nom' ? ' required maxlength="120"' : '')+'></label>';
+    }).join('')
+    + '<div class="ali-live" id="live-'+esc(f.id)+'"></div>'
+    + '<div class="ali-acts" style="grid-column:1 / -1"><button type="submit" class="mini ok">Enregistrer</button><button type="button" class="mini" onclick="editAliment(null)">Annuler</button></div>'
+    + '</form>';
+}
+function lireForm(id){
+  var form = document.querySelector('#ali-'+CSS.escape(id)+' form'); if(!form) return null;
+  var d = {};
+  CHAMPS.forEach(function(c){
+    var v = form.elements[c[0]].value.trim();
+    d[c[0]] = c[2] === 'text' ? (v || null) : (v === '' ? null : Number(v.replace(',', '.')));
+  });
+  return d;
+}
+function liveCheck(id){
+  var d = lireForm(id), box = document.getElementById('live-'+id); if(!d || !box) return;
+  var f = ALI.filter(function(x){ return x.id === id; })[0];
+  var r = verifs(Object.assign({}, f, d), ALI);
+  box.style.background = r.length ? 'var(--warnT)' : 'rgba(74,122,58,0.1)';
+  box.style.color = r.length ? 'var(--warn)' : 'var(--forest)';
+  box.innerHTML = r.length ? '<strong>Encore à vérifier :</strong> '+r.map(esc).join(' · ') : '<strong>Aucun souci repéré</strong> avec ces valeurs.';
+}
+function editAliment(id){ EDIT_ID = id; renderAliments(); if(id){ liveCheck(id); var el = document.querySelector('#ali-'+CSS.escape(id)+' input'); if(el) el.focus(); } }
+async function saveAliment(ev, id){
+  ev.preventDefault();
+  var d = lireForm(id); if(!d || !d.nom){ alert('Le nom est obligatoire.'); return; }
+  var r = await sb.from('aliments_custom').update(d).eq('id', id).select();
+  if(r.error){ alert('Enregistrement impossible : '+r.error.message); return; }
+  if(!r.data || !r.data.length){ alert('La base a refusé la modification de cet aliment.'); return; }
+  var i = ALI.findIndex(function(x){ return x.id === id; }); if(i >= 0) ALI[i] = Object.assign({}, ALI[i], r.data[0]);
+  EDIT_ID = null; renderAliments();
+}
+async function okAliment(id){
+  var f = ALI.filter(function(x){ return x.id === id; })[0]; if(!f) return;
+  var maj = { verifie_le: new Date().toISOString(), verifie_par: ME, verifie_valeurs: signature(f) };
+  var r = await sb.from('aliments_custom').update(maj).eq('id', id).select('id');
+  if(r.error){
+    alert(/verifie_/.test(r.error.message) ? 'Pour retenir « C’est correct », lancez d’abord le SQL « 5 - aliments verifies » dans Supabase.' : 'Impossible : '+r.error.message);
+    return;
+  }
+  if(!r.data || !r.data.length){ alert('La base a refusé la modification de cet aliment.'); return; }
+  Object.assign(f, maj); renderAliments();
+}
+async function delAliment(id){
+  var f = ALI.filter(function(x){ return x.id === id; })[0]; if(!f) return;
+  if(!confirm('Supprimer « '+(f.nom || 'cet aliment')+' » de la liste ? Les repas déjà notés avec lui ne changent pas.')) return;
+  var r = await sb.from('aliments_custom').delete().eq('id', id).select('id');
+  if(r.error){ alert('Suppression impossible : '+r.error.message); return; }
+  if(!r.data || !r.data.length){ alert('La base a refusé la suppression.'); return; }
+  ALI = ALI.filter(function(x){ return x.id !== id; }); renderAliments();
+}
+function renderAliments(){
+  var F = ALI;
+  var bad = F.filter(function(f){ return !estVerifie(f); }).map(function(f){ return { f:f, r:verifs(f, F) }; }).filter(function(x){ return x.r.length || x.f.id === EDIT_ID; });
+  var nOk = F.filter(estVerifie).length;
   var w7 = F.filter(function(f){ return f.created_at && dateIso(f.created_at) >= addDays(TODAY, -6); }).length;
-  document.getElementById('ali-sub').textContent = F.length ? F.length+' aliment'+plural(F.length, '', 's')+' dans la liste · '+bad.length+' à vérifier · '+w7+' ajouté'+plural(w7, '', 's')+' ces 7 jours' : '';
+  document.getElementById('ali-sub').textContent = F.length ? F.length+' aliment'+plural(F.length, '', 's')+' dans la liste · '+bad.length+' à vérifier · '+w7+' ajouté'+plural(w7, '', 's')+' ces 7 jours'+(nOk ? ' · '+nOk+' marqué'+plural(nOk, '', 's')+' correct'+plural(nOk, '', 's') : '') : '';
   document.getElementById('ali').innerHTML = !F.length ? '<div class="empty">Aucun aliment ajouté pour l’instant.</div>'
-    : !bad.length ? '<div class="tip">Rien d’anormal repéré dans les valeurs. Les contrôles portent sur la cohérence des calories, des sucres, des graisses saturées et les doublons.</div>'
-    : bad.slice(0, 6).map(function(x){
-      return '<div class="it">'+cube(COL.gold)+'<div class="bd"><b>'+esc(x.f.nom || 'Sans nom')+'</b><span class="note">'+esc(resume(x.f))+'</span><ul class="reasons">'+x.r.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul></div></div>';
-    }).join('') + (bad.length > 6 ? '<span class="note">… et '+(bad.length - 6)+' autre'+plural(bad.length - 6, '', 's')+'. Corrigez-les depuis la liste des aliments.</span>' : '');
+    : !bad.length ? '<div class="tip">Rien à vérifier. Au moindre doute sur un nouvel aliment (calories, sucres, graisses saturées, doublons), il apparaîtra ici.</div>'
+    : bad.map(function(x){
+      var f = x.f, ed = f.id === EDIT_ID;
+      return '<div class="it" id="ali-'+esc(f.id)+'">'+cube(COL.gold)+'<div class="bd"><b>'+esc(f.nom || 'Sans nom')+'</b>'
+        + '<span class="note">Ajouté par '+esc(auteur(f))+'</span>'
+        + (ed ? formHtml(f) : '<span class="note">'+esc(resume(f))+'</span><ul class="reasons">'+x.r.map(function(t){ return '<li>'+esc(t)+'</li>'; }).join('')+'</ul>'
+          + '<div class="ali-acts"><button type="button" class="mini ok" onclick="editAliment(\''+esc(f.id)+'\')">Modifier</button>'
+          + '<button type="button" class="mini" onclick="okAliment(\''+esc(f.id)+'\')" title="Les valeurs sont justes : l’aliment sort de la liste tant qu’elles ne changent pas">C’est correct</button>'
+          + '<button type="button" class="mini del" onclick="delAliment(\''+esc(f.id)+'\')">Supprimer</button></div>')
+        + '</div></div>';
+    }).join('');
   document.getElementById('ali-new').innerHTML = F.length ? F.slice(0, 4).map(function(f){
     return '<div class="it"><div class="bd"><b>'+esc(f.nom || 'Sans nom')+'</b><span class="note">'+esc(resume(f))+(f.created_at ? ' · ajouté '+esc(ilYa(dateIso(f.created_at))) : '')+'</span></div></div>';
   }).join('') : '<div class="empty">Aucun.</div>';
@@ -187,7 +287,7 @@ function renderPhoto(L){
   document.getElementById('photo').innerHTML = tot ? '<svg viewBox="0 -100 540 170" width="100%" height="180" role="img" aria-label="Analyses de photo par jour sur 14 jours : '+items.map(function(x){ return x.v; }).join(', ')+'">'+s+'</svg>' : '<div class="empty">Pas d’analyse de photo ces 14 derniers jours.</div>';
 }
 
-CS_ADM.gate().then(function(me){ if(!me) return; load(); CS_ADM.badges(); });
+CS_ADM.gate().then(function(me){ if(!me) return; ME = me.uid; load(); CS_ADM.badges(); });
 </script>
 </body>
 </html>

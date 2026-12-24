@@ -123,11 +123,18 @@ function attenteLbl(iso: string, nowMs: number) {
 }
 
 // Mêmes contrôles que la page Contenus (valeurs pour 100 g).
+// Même empreinte que la page admin-contenus : « C'est correct » vaut tant que les valeurs ne changent pas.
+function numV(v: any) { return v === null || v === undefined || v === "" || isNaN(Number(v)) ? null : Number(v); }
+function signatureAliment(f: any) {
+  return JSON.stringify([String(f.nom || "").trim().toLowerCase(), numV(f.kcal), numV(f.prot), numV(f.gluc), numV(f.lip), numV(f.fibres), numV(f.sucres), numV(f.ags), f.code_barres || null]);
+}
 function alimentAVerifier(f: any, tous: any[]) {
-  const n = (k: string) => (f[k] === null || f[k] === undefined || f[k] === "" ? null : Number(f[k]));
+  if (f.verifie_valeurs && f.verifie_valeurs === signatureAliment(f)) return false;
+  const n = (k: string) => numV(f[k]);
   const kcal = n("kcal"), p = n("prot"), g = n("gluc"), l = n("lip"), fi = n("fibres"), su = n("sucres"), ags = n("ags");
   if (kcal === null || p === null || g === null || l === null) return true;
   if (kcal > 900) return true;
+  if (kcal > 20 && !p && !g && !l) return true;
   if (kcal > 30 && Math.abs(kcal - (4 * p + 4 * g + 9 * l + 2 * (fi || 0))) / kcal > 0.2) return true;
   if (p + g + l + (fi || 0) > 105) return true;
   if (su !== null && su > g + 0.5) return true;
@@ -222,7 +229,7 @@ export function resumeTextes(R: ReturnType<typeof calculerResume>, prenom: strin
     ligne(R.ajust.length, "ajustement" + plural(R.ajust.length, "", "s") + " de calories à valider", liste(R.ajust), "bilan_recap.html", "Valider"),
     ligne(v.length, "patient" + plural(v.length, "", "s") + " à vérifier dans l’espace admin", liste(v.map((s) => s.nom)), "admin-patients.html", "Voir les signaux"),
     ligne(rl.length, "patient" + plural(rl.length, "", "s") + " à relancer (plus de repas notés depuis 5 jours)", liste(rl.map((s) => s.nom)), "admin-patients.html", "Voir les patients"),
-    ligne(R.aliments, "aliment" + plural(R.aliments, "", "s") + " ajouté" + plural(R.aliments, "", "s") + " aux valeurs à vérifier", "", "admin-contenus.html", "Contrôler"),
+    ligne(R.aliments, "aliment" + plural(R.aliments, "", "s") + " ajouté" + plural(R.aliments, "", "s") + " aux valeurs à vérifier", "", "admin-contenus.html#aliments", "Contrôler"),
     ligne(R.brouillons, "mise" + plural(R.brouillons, "", "s") + " à jour en brouillon", "", "admin-contenus.html", "Reprendre"),
   ].join("");
   const html = `<div style="font-family:Arial,sans-serif;max-width:520px;margin:auto;color:#1a1916;background:#fbf9f4;padding:24px;border-radius:16px">
@@ -260,7 +267,9 @@ async function envoyerResume(today: string, seulement?: string) {
     fetchAllRows(() => sb.from("bilans").select("id,user_id,date,souhaite_en_parler,parler_traite,kcal_ajustement_status").gte("date", shiftDate(today, -120)).order("id")),
     fetchAllRows(() => sb.from("journal").select("id,user_id,date,repas,kcal").gte("date", shiftDate(today, -34)).order("id")),
     fetchAllRows(() => sb.from("pesees").select("user_id,date,poids").gte("date", shiftDate(today, -21)).order("date")),
-    fetchAllRows(() => sb.from("aliments_custom").select("id,nom,code_barres,kcal,prot,gluc,lip,fibres,sucres,ags").order("id")),
+    // verifie_valeurs n'existe qu'après le SQL « 5 - aliments verifies » : sinon on relit sans.
+    fetchAllRows(() => sb.from("aliments_custom").select("id,nom,code_barres,kcal,prot,gluc,lip,fibres,sucres,ags,verifie_valeurs").order("id"))
+      .catch(() => fetchAllRows(() => sb.from("aliments_custom").select("id,nom,code_barres,kcal,prot,gluc,lip,fibres,sucres,ags").order("id"))),
     fetchAllRows(() => sb.from("changelog").select("id,published").order("id")),
   ]);
   const R = calculerResume({ profiles, messages, bilans, journal, pesees, aliments, changelog }, today, Date.now());
