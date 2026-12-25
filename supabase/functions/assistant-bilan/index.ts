@@ -29,7 +29,7 @@ const MODELS = (Deno.env.get("GEMINI_MODELS") ?? "gemini-2.5-flash,gemini-2.5-fl
 const CRON_SECRET = Deno.env.get("CRON_SECRET") ?? "";
 const VAPID_PUBLIC = Deno.env.get("VAPID_PUBLIC_KEY") ?? "";
 const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
-const APP_URL = (Deno.env.get("APP_URL") ?? "https://nutricoach.arnojanssens04.workers.dev").replace(/\/$/, "");
+const APP_URL = (Deno.env.get("APP_URL") ?? "https://mycapsante.be").replace(/\/$/, "");
 const BOT_SENDER = "00000000-0000-0000-0000-000000000000";
 
 const CORS = {

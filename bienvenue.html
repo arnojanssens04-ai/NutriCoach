@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
+<script>/* Ancienne adresse (avant mycapsante.be) : on renvoie vers la bonne, où se trouve la connexion actuelle. */if(/\.workers\.dev$/i.test(location.hostname))location.replace("https://mycapsante.be"+location.pathname+location.search+location.hash);</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Bienvenue sur Cap Santé</title>
 <meta name="description" content="Cap Santé : un suivi nutritionnel bienveillant et gratuit, inspiré des méthodes des diététiciens.">
@@ -742,12 +743,22 @@ async function sendReset(){
   document.getElementById('oubli-field').style.display='none';
   btn.style.display='none'; document.getElementById('b-oubli-back').style.display='';
 }
-var RECOVERY = /type=recovery/.test(location.hash);
+// Lien de connexion expiré ou déjà utilisé (#error=…&error_code=otp_expired) :
+// souvent un raccourci enregistré depuis l'e-mail de confirmation. On le note
+// avant tout, puis on nettoie l'adresse pour qu'il ne serve plus jamais.
+var LIEN_EXPIRE = /[#&?]error(_code)?=/.test(location.hash + location.search);
+var RECOVERY = !LIEN_EXPIRE && /type=recovery/.test(location.hash);
+// Retire de l'adresse ce qui vient d'une ancienne connexion (jetons, code,
+// erreur), pour qu'un raccourci ou un favori ne garde que la page.
+function csNettoyerAdresse(garde){
+  if(/access_token|refresh_token|[?&#]code=|error_code|[#&]error=|[#&]type=/.test(location.hash + location.search))
+    history.replaceState(null, '', location.pathname + (garde || ''));
+}
 var OAUTH_RETURN = /access_token|[?&]code=/.test(location.hash + location.search), AUTH_DONE = false;
 sb.auth.onAuthStateChange(function(ev, sess){
   if(ev==='PASSWORD_RECOVERY'){ RECOVERY = true; go('nouveau'); return; }
   // Retour d'une connexion Google : la session arrive après le chargement de la page.
-  if(ev==='SIGNED_IN' && sess && OAUTH_RETURN && !RECOVERY && !AUTH_DONE){ AUTH_DONE = true; USER = sess.user; afterAuth(); }
+  if(ev==='SIGNED_IN' && sess && OAUTH_RETURN && !RECOVERY && !AUTH_DONE){ AUTH_DONE = true; USER = sess.user; csNettoyerAdresse(location.hash.indexOf('bilan')>=0 ? '#bilan' : ''); afterAuth(); }
 });
 async function setNewPassword(){
   showMsg('m-nouveau','');
@@ -1235,6 +1246,14 @@ async function finish(){
   loadDraft();
   if(location.hash!=='#bilan' && location.hash!=='#connexion' && !RECOVERY) Mtn.play();
   var wantsBilan = location.hash==='#bilan';
+  if(LIEN_EXPIRE){
+    csNettoyerAdresse('#connexion');
+    var rx = await sb.auth.getSession();
+    if(rx.data && rx.data.session){ AUTH_DONE = true; USER = rx.data.session.user; await afterAuth(); return; }
+    go('connexion');
+    showMsg('m-login', 'Ce lien a expiré ou a déjà servi. Connectez-vous avec votre e-mail et votre mot de passe (ou « Mot de passe oublié »).', 'err');
+    return;
+  }
   if(RECOVERY){ go('nouveau'); return; }
   if(location.hash==='#connexion'){ go('connexion'); }
   if(wantsBilan) go('wait');
@@ -1249,6 +1268,7 @@ async function finish(){
   if(AUTH_DONE) return;
   AUTH_DONE = true;
   USER = sess.user;
+  csNettoyerAdresse(wantsBilan ? '#bilan' : '');
   await afterAuth();
 })();
 </script>

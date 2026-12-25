@@ -28,7 +28,7 @@ const VAPID_PRIVATE = Deno.env.get("VAPID_PRIVATE_KEY") ?? "";
 const CRON_SECRET = Deno.env.get("CRON_SECRET") ?? "";
 const RESEND_KEY = Deno.env.get("Resend_API_KEY") ?? Deno.env.get("RESEND_API_KEY") ?? "";
 const RESEND_FROM = Deno.env.get("RESEND_FROM") ?? "";
-const APP_URL = (Deno.env.get("APP_URL") ?? "https://nutricoach.arnojanssens04.workers.dev").replace(/\/$/, "");
+const APP_URL = (Deno.env.get("APP_URL") ?? "https://mycapsante.be").replace(/\/$/, "");
 const TZ = "Europe/Brussels";
 // Heure (belge) du rappel de pesée. Modifiable sans toucher au code via le secret PESEE_HOUR.
 const PESEE_HOUR = parseInt(Deno.env.get("PESEE_HOUR") ?? "6", 10);
