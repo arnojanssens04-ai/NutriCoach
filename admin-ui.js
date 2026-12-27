@@ -145,12 +145,12 @@ var CS_ADM = {
   // Pastilles du menu (messages en attente, bilans à traiter, brouillons).
   badges: async function(){
     var res = await Promise.all([
-      sb.from('messages').select('user_id,is_admin_sender,created_at,deleted_at').order('created_at', { ascending:true }),
+      sb.from('messages').select('user_id,is_admin_sender,read_by_admin,created_at,deleted_at').order('created_at', { ascending:true }),
       sb.from('bilans').select('user_id,date,souhaite_en_parler,parler_traite,kcal_ajustement_status').order('date', { ascending:false }),
       sb.from('changelog').select('id,published')
     ]);
     var last = {}; (res[0].data || []).forEach(function(m){ if(!m.deleted_at) last[m.user_id] = m; });
-    var att = Object.keys(last).filter(function(k){ return !last[k].is_admin_sender; }).length;
+    var att = Object.keys(last).filter(function(k){ return !last[k].is_admin_sender && !last[k].read_by_admin; }).length;
     var seen = {}, b = 0; (res[1].data || []).forEach(function(x){ if(x.kcal_ajustement_status === 'pending') b++; if(seen[x.user_id]) return; seen[x.user_id] = 1; if(x.souhaite_en_parler && !x.parler_traite) b++; });
     var d = (res[2].data || []).filter(function(c){ return !c.published; }).length;
     CS_ADM.setBadge('nb-messages', att); CS_ADM.setBadge('nb-bilans', b); CS_ADM.setBadge('nb-maj', d);

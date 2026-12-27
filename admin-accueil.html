@@ -99,7 +99,7 @@ async function load(){
     fetchAll(function(){ return sb.from('journal').select('user_id,date,repas,aliment,quantite,kcal,food_fibres_100').gte('date', since30).order('date'); }),
     fetchAll(function(){ return sb.from('pesees').select('user_id,date,poids').gte('date', addDays(TODAY, -30)).order('date'); }),
     fetchAll(function(){ return sb.from('hydratation').select('user_id,date,ml').gte('date', addDays(TODAY, -6)); }),
-    sb.from('messages').select('user_id,is_admin_sender,created_at,deleted_at').order('created_at', { ascending:true }),
+    sb.from('messages').select('user_id,is_admin_sender,read_by_admin,created_at,deleted_at').order('created_at', { ascending:true }),
     sb.from('bilans').select('user_id,date,souhaite_en_parler,parler_traite,kcal_ajustement_status').order('date', { ascending:false }),
     sb.from('changelog').select('id,published'),
     sb.from('aliments_custom').select('id,created_at').gte('created_at', new Date(Date.now() - 7*86400000).toISOString()),
@@ -164,10 +164,10 @@ function renderHero(perDay, a7, aPrec){
 }
 
 function renderTodo(D, byId){
-  // Conversations dont le dernier message (non supprimé) vient du patient.
+  // Conversations dont le dernier message (non supprimé) vient du patient et n'a pas encore été ouvert.
   var last = {};
   D.messages.forEach(function(m){ if(!m.deleted_at && byId[m.user_id]) last[m.user_id] = m; });
-  var waiting = Object.keys(last).map(function(k){ return last[k]; }).filter(function(m){ return !m.is_admin_sender; })
+  var waiting = Object.keys(last).map(function(k){ return last[k]; }).filter(function(m){ return !m.is_admin_sender && !m.read_by_admin; })
     .sort(function(a, b){ return a.created_at < b.created_at ? -1 : 1; });
   // Dernier bilan de chaque patient : demande « en parler » non traitée.
   var seen = {}, parler = [];
@@ -176,7 +176,7 @@ function renderTodo(D, byId){
   var drafts = D.changelog.filter(function(c){ return !c.published; });
   var surv = (window.__alerts || []).length;
   var items = [
-    { href:'admin-messages.html', col:COL.orange, t:'Messages sans réponse', n:waiting.length, s: waiting.length ? 'Le plus ancien : '+nomCourt(byId[waiting[0].user_id])+', depuis '+waitLbl(hoursSince(waiting[0].created_at)) : 'Tout le monde a une réponse' },
+    { href:'admin-messages.html', col:COL.orange, t:'Nouveaux messages', n:waiting.length, s: waiting.length ? 'Le plus ancien : '+nomCourt(byId[waiting[0].user_id])+', depuis '+waitLbl(hoursSince(waiting[0].created_at)) : 'Aucun nouveau message' },
     { href:'bilan_recap.html', col:COL.green, t:'Demandes « en parler »', n:parler.length, s: parler.length ? parler.slice(0, 2).map(function(b){ return nomCourt(byId[b.user_id]); }).join(', ')+(parler.length > 2 ? ' et '+(parler.length-2)+' autre'+plural(parler.length-2,'','s') : '')+' via le bilan' : 'Aucune demande en attente' },
     { href:'bilan_recap.html', col:COL.gold, t:'Ajustements de calories à valider', n:kcal.length, s: kcal.length ? 'Proposés par le bilan, en attente de votre accord' : 'Rien à valider' },
     { href:'#surveiller', col:COL.red, t:'Patients à surveiller', n:surv, s: surv ? 'Perte rapide, apport très bas ou inactivité' : 'Aucun signal cette semaine' },

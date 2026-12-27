@@ -117,7 +117,7 @@ main.msgmain { gap:16px; }
       <div class="col list">
         <div class="cl-top">
           <div class="seg2" role="group" aria-label="Quelles conversations afficher">
-            <button type="button" id="f-att" aria-pressed="true" onclick="setFiltre('att')">En attente</button>
+            <button type="button" id="f-att" aria-pressed="true" onclick="setFiltre('att')">Nouveaux</button>
             <button type="button" id="f-all" aria-pressed="false" onclick="setFiltre('all')">Toutes</button>
           </div>
           <input class="cl-search" type="search" id="q" placeholder="Rechercher un patient" aria-label="Rechercher un patient" oninput="renderList()">
@@ -196,7 +196,17 @@ async function load(){
   (r[0].data || []).forEach(function(u){ USERS[u.id] = u; });
   MSGS = r[1].data || [];
   renderList();
-  if(CUR) renderThread();
+  if(CUR){
+    renderThread();
+    // Conversation ouverte à l'écran : un message qui arrive est lu tout de suite.
+    var vu = document.getElementById('th-on').style.display !== 'none' && !document.hidden;
+    var nl = MSGS.filter(function(m){ return m.user_id === CUR && !m.is_admin_sender && !m.read_by_admin; });
+    if(vu && nl.length){
+      await sb.from('messages').update({ read_by_admin:true }).eq('user_id', CUR).eq('is_admin_sender', false).eq('read_by_admin', false);
+      nl.forEach(function(m){ m.read_by_admin = true; });
+      renderList();
+    }
+  }
 }
 
 function convs(){
@@ -204,8 +214,9 @@ function convs(){
   MSGS.forEach(function(m){ (by[m.user_id] = by[m.user_id] || []).push(m); });
   return Object.keys(by).map(function(uid){
     var l = by[uid], vis = l.filter(function(m){ return !m.deleted_at; }), last = vis[vis.length-1] || l[l.length-1];
-    // En attente : le dernier message visible vient du patient.
-    var att = !!(vis.length && !last.is_admin_sender);
+    // En attente : le dernier message visible vient du patient et n'a pas
+    // encore été ouvert. Ouvrir la conversation suffit à le retirer, même sans répondre.
+    var att = !!(vis.length && !last.is_admin_sender && !last.read_by_admin);
     var firstWait = null;
     if(att){ for(var i = vis.length-1; i >= 0 && !vis[i].is_admin_sender; i--) firstWait = vis[i]; }
     return { uid:uid, last:last, att:att, since: firstWait ? firstWait.created_at : null,
@@ -218,9 +229,9 @@ function setFiltre(f){ FILTRE = f; document.getElementById('f-att').setAttribute
 
 function renderList(){
   var all = convs(), att = all.filter(function(c){ return c.att; });
-  document.getElementById('f-att').textContent = 'En attente · '+att.length;
+  document.getElementById('f-att').textContent = 'Nouveaux · '+att.length;
   var vieux = att.filter(function(c){ return (Date.now() - parseUTC(c.since).getTime()) > 24 * 3600000; }).length;
-  document.getElementById('sub').textContent = att.length ? att.length+' conversation'+plural(att.length, '', 's')+' attend'+plural(att.length, '', 'ent')+' une réponse'+(vieux ? ' · '+vieux+' depuis plus de 24 h' : '') : 'Tout le monde a reçu une réponse.';
+  document.getElementById('sub').textContent = att.length ? att.length+' conversation'+plural(att.length, '', 's')+' avec un nouveau message'+(vieux ? ' · '+vieux+' depuis plus de 24 h' : '') : 'Tout le monde a reçu une réponse.';
   CS_ADM.setBadge('nb-messages', att.length);
   var q = document.getElementById('q').value.toLowerCase().trim();
   var l = (FILTRE === 'att' ? att : all).filter(function(c){ var u = USERS[c.uid]; return !q || (label(c.uid)+' '+((u && u.email) || '')).toLowerCase().indexOf(q) >= 0; });
@@ -228,7 +239,7 @@ function renderList(){
   else l.sort(function(a, b){ return parseUTC(b.last.created_at) - parseUTC(a.last.created_at); });
   document.getElementById('cl-note').textContent = FILTRE === 'att' ? 'Les plus anciennes d’abord' : 'Les plus récentes d’abord';
   var el = document.getElementById('convs');
-  if(!l.length){ el.innerHTML = '<div class="empty" style="padding:18px;text-align:center">'+(FILTRE === 'att' && !q ? 'Aucun message en attente. Bravo !' : 'Aucune conversation trouvée.')+'</div>'; return; }
+  if(!l.length){ el.innerHTML = '<div class="empty" style="padding:18px;text-align:center">'+(FILTRE === 'att' && !q ? 'Aucun nouveau message.' : 'Aucune conversation trouvée.')+'</div>'; return; }
   el.innerHTML = l.map(function(c){
     var u = USERS[c.uid] || { id:c.uid };
     var pv = c.last.deleted_at ? 'Message supprimé' : (c.last.is_admin_sender ? 'Vous : ' : '') + (c.last.content && c.last.content !== '\ud83d\udcf7 Photo' ? c.last.content : (c.last.attachment_url ? 'Photo' : c.last.content || ''));
