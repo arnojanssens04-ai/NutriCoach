@@ -3,7 +3,7 @@
 // la version en ligne quand elle est disponible (les déploiements fréquents
 // restent visibles immédiatement) ; le cache ne sert qu'en cas de coupure.
 // Jamais de cache pour Supabase ni pour les autres domaines.
-var CACHE = 'capsante-v2';
+var CACHE = 'capsante-v3';
 
 self.addEventListener('install', function(){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
