@@ -23,7 +23,7 @@ body.cs-home .t-av { background: #2d4f1c; color: #f3efe6; border: 2px solid #4a7
 .cs-hero { margin: -18px -16px 0; padding: 6px 20px 0; background: #13241a; color: #f3efe6; overflow: hidden; }
 .cs-hero-date { font-size: .8rem; color: #c9c4b8; }
 .cs-hero h1 { margin: 2px 0 0; font-family: 'Lora', Georgia, serif; font-weight: 700; font-size: 1.6rem; color: #f3efe6; }
-.cs-hero svg { display: block; width: calc(100% + 40px); height: auto; margin: 6px -20px 0; }
+.cs-hero svg { display: block; width: calc(100% + 40px); height: 150px; margin: 6px -20px 0; }
 body.cs-home #pg-dashboard > .kcal-card { position: relative; margin-top: -26px; border: none; border-radius: 22px; box-shadow: 0 8px 28px rgba(26,25,22,.10); }
 body.cs-home .kr-fill { stroke: #e8935a; }
 
@@ -73,9 +73,10 @@ html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="
   body { padding-left: 220px; }
   .page { max-width: 1080px; padding: 24px 32px 48px; }
   .cs-hero { margin: -24px -32px 0; padding: 10px 32px 0; }
-  .cs-hero svg { width: calc(100% + 64px); height: 150px; margin: 6px -32px 0; }
+  .cs-hero svg { width: calc(100% + 64px); height: 170px; margin: 6px -32px 0; }
   #pg-dashboard.on { column-count: 2; column-gap: 24px; }
   #pg-dashboard.on > * { break-inside: avoid; }
   #pg-dashboard.on > .cs-hero { column-span: all; }
+  #pg-dashboard.on > .stitle { break-after: avoid; break-before: column; }
   body.cs-home #pg-dashboard > .kcal-card { margin-top: 18px; }
 }

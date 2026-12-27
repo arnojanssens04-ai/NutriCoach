@@ -3,15 +3,15 @@
 (function(){
   var MOIS = ['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
   var JOURS = ['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
-  var MONTAGNE = '<svg viewBox="0 0 390 150" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'
-    + '<circle cx="205" cy="40" r="46" fill="#e8935a" opacity=".10"/><circle cx="205" cy="40" r="26" fill="#e8935a" opacity=".12"/>'
-    + '<circle cx="60" cy="30" r="1.3" fill="#f3efe6" opacity=".6"/><circle cx="330" cy="22" r="1.1" fill="#f3efe6" opacity=".5"/>'
-    + '<path d="M0 150 L70 95 L120 115 L205 35 L265 95 L300 80 L390 130 L390 150 Z" fill="#1f3a24"/>'
-    + '<path d="M205 35 L228 72 L216 69 L205 82 L193 66 L182 76 Z" fill="#f3efe6" opacity=".9"/>'
-    + '<path d="M0 150 L110 120 L210 140 L310 110 L390 135 L390 150 Z" fill="#2d4f1c"/>'
-    + '<path d="M95 150 C125 132 150 118 165 100 C178 84 192 70 205 52" fill="none" stroke="#e8935a" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>'
-    + '<line x1="205" y1="52" x2="205" y2="24" stroke="#f3efe6" stroke-width="2"/><path d="M207 25 L226 31 L207 37 Z" fill="#e8935a"/>'
-    + '<circle cx="160" cy="105" r="9" fill="#e8935a" opacity=".25"/><circle cx="160" cy="105" r="5" fill="#e8935a" stroke="#f3efe6" stroke-width="2"/></svg>';
+  var MONTAGNE = '<svg viewBox="0 0 1200 160" preserveAspectRatio="xMidYMax slice" aria-hidden="true">'
+    + '<circle cx="600" cy="48" r="50" fill="#e8935a" opacity=".10"/><circle cx="600" cy="48" r="28" fill="#e8935a" opacity=".12"/>'
+    + '<circle cx="455" cy="38" r="1.3" fill="#f3efe6" opacity=".6"/><circle cx="725" cy="30" r="1.1" fill="#f3efe6" opacity=".5"/><circle cx="250" cy="52" r="1.2" fill="#f3efe6" opacity=".45"/><circle cx="980" cy="40" r="1.2" fill="#f3efe6" opacity=".45"/>'
+    + '<path d="M0 160 L150 112 L260 128 L395 98 L465 105 L520 120 L600 44 L660 104 L700 88 L790 132 L900 104 L1030 126 L1200 96 L1200 160 Z" fill="#1f3a24"/>'
+    + '<path d="M600 44 L623 81 L611 78 L600 91 L588 75 L577 85 Z" fill="#f3efe6" opacity=".9"/>'
+    + '<path d="M0 160 L180 134 L320 148 L505 130 L605 150 L705 120 L860 146 L1010 128 L1200 144 L1200 160 Z" fill="#2d4f1c"/>'
+    + '<path d="M490 160 C520 142 545 128 560 110 C573 94 587 79 600 61" fill="none" stroke="#e8935a" stroke-width="2.5" stroke-dasharray="2 7" stroke-linecap="round"/>'
+    + '<line x1="600" y1="61" x2="600" y2="30" stroke="#f3efe6" stroke-width="2"/><path d="M602 31 L621 37 L602 43 Z" fill="#e8935a"/>'
+    + '<circle cx="555" cy="115" r="9" fill="#e8935a" opacity=".25"/><circle cx="555" cy="115" r="5" fill="#e8935a" stroke="#f3efe6" stroke-width="2"/></svg>';
 
   function prenom(){ var p = window.PROF; return (p && (p.prenom || p.first_name)) || ''; }
   function heroTexte(){

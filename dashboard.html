@@ -896,7 +896,7 @@ body {
 .hist-top { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px dashed var(--border); font-size:.8rem; }
 </style>
 <script src="protect.js?v=3"></script>
-<link rel="stylesheet" href="accueil-v2.css?v=1">
+<link rel="stylesheet" href="accueil-v2.css?v=2">
 <script>try{var t=localStorage.getItem('cs_theme');if(t==='sombre'||(t==='auto'&&window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.setAttribute('data-theme','dark');}catch(e){}</script>
 </head>
 <body>
@@ -1685,7 +1685,7 @@ body {
 <script src="sport-planning.js?v=2"></script>
 <script src="plan-couleurs.js?v=2"></script>
 <script src="plan-jour.js?v=2"></script>
-<script src="accueil-v2.js?v=1"></script>
+<script src="accueil-v2.js?v=2"></script>
 <script src="objectif-poids.js?v=3"></script>
 <script src="defis-commun.js?v=1"></script>
 <script src="regles-pathologies.js?v=12"></script>
@@ -4323,6 +4323,11 @@ async function refreshDash(){
   document.getElementById('mp-prot').style.width=Math.min(100,tgt.prot>0?T.prot/tgt.prot*100:0)+'%';
   document.getElementById('mp-lip').style.width=Math.min(100,tgt.lip>0?T.lip/tgt.lip*100:0)+'%';
 
+  // Prise de poids : d\u00e9passer un peu la cible n'est pas un \u00e9cart, c'est l'objectif.
+  if(PROF && PROF.objectif === 'prise' && kcalRound > 0 && ratioKcal >= 1 && !SATIETY_TODAY){
+    restContainer.innerHTML = '<span class="kcal-done-badge">\u2713 Objectif du jour atteint</span>';
+  }
+
   // Profil diab\u00e8te \u2014 glucides nets mis en avant, carte fibres visible et
   // r\u00e9organisation (glucides puis fibres en premier), plus un rep\u00e8re
   // simple sur la capacit\u00e9 du repas \u00e0 lisser la r\u00e9ponse glyc\u00e9mique.
@@ -4672,7 +4677,26 @@ function renderCapProgress(W){
     }
   } else if(obj === 'prise'){
     var pris = actuel - depart;
-    big = (pris >= 0.1 ? '+'+csFmtKg(pris) : csFmtKg(0))+' kg<small>depuis le d\u00e9part</small>';
+    big = (pris >= 0.1 ? '+'+csFmtKg(pris) : (pris <= -0.1 ? '\u2212'+csFmtKg(-pris) : csFmtKg(0)))+' kg<small>depuis le d\u00e9part</small>';
+    if(p.poids_vise && p.poids_vise > depart){
+      var pctP = Math.max(0, Math.min(100, (pris/(p.poids_vise-depart))*100));
+      bar = '<div class="capp-bar"><div style="width:'+pctP.toFixed(0)+'%"></div></div>';
+      legend = hide ? '<div class="capp-legend"><span>D\u00e9part</span><span>'+Math.round(pctP)+' % du chemin</span><span>Objectif</span></div>'
+                    : '<div class="capp-legend"><span>'+csFmtKg(depart)+' kg</span><span>'+Math.round(pctP)+' % du chemin</span><span>'+csFmtKg(p.poids_vise)+' kg</span></div>';
+    }
+    if(p.poids_vise){
+      var resteP = p.poids_vise - actuel;
+      if(resteP <= 0.2) proj = 'Objectif atteint \ud83c\udf89 Parlez-en \u00e0 votre di\u00e9t\u00e9ticien pour passer en maintien.';
+      else {
+        var vP = csVariation(serie, 28), parSem = (vP !== null && vP > 0.2) ? vP/4 : 0.25, srcP = (vP !== null && vP > 0.2) ? 'observe' : 'prevu';
+        var sem = resteP/parSem;
+        if(sem <= 156){
+          var dP = new Date(); dP.setDate(dP.getDate()+Math.round(sem*7));
+          proj = (srcP==='observe' ? '\u00c0 votre rythme actuel' : 'Au rythme pr\u00e9vu')+', objectif vers <b>'+dP.toLocaleDateString('fr-BE', {month:'long', year:'numeric'})+'</b>.';
+        }
+        if(vP !== null && vP < -0.3) note = '<div class="capp-sub" style="color:var(--amber);margin-top:8px">Votre poids baisse un peu ces derni\u00e8res semaines. Une collation en plus (yaourt, fruits secs, tartine) peut vous aider \u00e0 repartir vers votre objectif.</div>';
+      }
+    }
   } else {
     var v14 = csVariation(serie, 14);
     big = (v14===null ? 'Stable' : (Math.abs(v14) < 0.5 ? 'Stable' : (v14>0?'+':'\u2212')+csFmtKg(Math.abs(v14))+' kg'))+'<small>sur 2 semaines</small>';
