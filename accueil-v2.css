@@ -1,0 +1,81 @@
+/* Cap Santé — nouvel accueil (maquettes 1, 4 et 5).
+   Habille l'accueil existant sans toucher à sa logique :
+   en-tête nuit avec la montagne, carte du jour qui chevauche,
+   barre du bas à 4 onglets avec le bouton + au centre,
+   mode sombre au choix, et une mise en page sur deux colonnes sur ordinateur. */
+
+/* ── Barre du bas : Accueil · Journal · + · Assistant · Profil ── */
+.bnav { background: var(--card); align-items: center; height: auto; padding: 6px 8px calc(10px + env(safe-area-inset-bottom)); }
+.bnav-btn { font-size: .68rem; text-transform: none; letter-spacing: 0; font-weight: 500; color: var(--text2); padding: 6px 0; min-height: 48px; justify-content: center; }
+.bnav-btn svg { width: 22px; height: 22px; }
+.bnav-btn.on { color: var(--gold); font-weight: 600; }
+.bnav-add { flex: 0 0 auto; width: 56px; height: 56px; margin: -26px 6px 0; border-radius: 999px; border: none; background: #e8935a; color: #1a1916; box-shadow: 0 8px 20px rgba(232,147,90,.45); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.bnav-add svg { width: 26px; height: 26px; }
+.bnav-add .bn-lbl { display: none; }
+
+/* ── En-tête de l'accueil ── */
+body.cs-home .topbar { background: #13241a; border-bottom-color: transparent; }
+body.cs-home .t-logo { color: #f3efe6; }
+body.cs-home .t-logo span { color: #f3efe6; }
+body.cs-home .t-greeting { display: none; }
+body.cs-home .t-right button { color: #f3efe6 !important; }
+body.cs-home .t-av { background: #2d4f1c; color: #f3efe6; border: 2px solid #4a7a3a; }
+.cs-hero { margin: -18px -16px 0; padding: 6px 20px 0; background: #13241a; color: #f3efe6; overflow: hidden; }
+.cs-hero-date { font-size: .8rem; color: #c9c4b8; }
+.cs-hero h1 { margin: 2px 0 0; font-family: 'Lora', Georgia, serif; font-weight: 700; font-size: 1.6rem; color: #f3efe6; }
+.cs-hero svg { display: block; width: calc(100% + 40px); height: auto; margin: 6px -20px 0; }
+body.cs-home #pg-dashboard > .kcal-card { position: relative; margin-top: -26px; border: none; border-radius: 22px; box-shadow: 0 8px 28px rgba(26,25,22,.10); }
+body.cs-home .kr-fill { stroke: #e8935a; }
+
+/* ── Cartes de l'accueil ── */
+#next-action { background: #2d4f1c; border: none; border-radius: 18px; color: #fff; }
+#next-action .na-kicker { color: #c9dcc0; }
+#next-action .na-ttl { color: #fff; }
+#next-action .na-txt, #next-action .na-goal { color: #dfe9d8; border-top-color: rgba(255,255,255,.2); }
+#next-action .na-ico { background: rgba(255,255,255,.14); }
+#next-action .na-btn { background: #e8935a; color: #1a1916; }
+#cap-progress, #water-card { border-radius: 18px; box-shadow: none; }
+.meal-card { border-radius: 16px; }
+.ql-btn { border: 1px solid var(--border2); background: var(--card); color: var(--text); border-radius: 999px; min-height: 44px; }
+.cs-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.cs-pill { position: relative; display: inline-flex; align-items: center; min-height: 44px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border2); background: var(--card); color: var(--text); font: 500 .82rem 'Inter', sans-serif; text-decoration: none; cursor: pointer; }
+.cs-pill.accent { border-color: #e8935a; font-weight: 600; }
+.cs-pill .cs-badge { position: absolute; top: -4px; right: -4px; font-size: .62rem; background: var(--rose); color: #fff; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; line-height: 16px; font-weight: 700; text-align: center; }
+.cs-plan-link { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--border2); background: var(--card); color: var(--gold); font: 600 .8rem 'Inter', sans-serif; text-decoration: none; cursor: pointer; }
+
+/* ── Mode sombre (Profil › Apparence) ── */
+html[data-theme="dark"] {
+  --bg: #0f1a13; --bg2: #16241a; --card: #1a2a1f; --card2: #203326;
+  --border: rgba(243,239,230,.10); --border2: rgba(243,239,230,.18);
+  --gold: #9cc58a; --gold-l: rgba(156,197,138,.12); --gold-g: rgba(156,197,138,.06);
+  --sage: #8fb36b; --sage-l: rgba(143,179,107,.14); --sage-d: #9cc58a;
+  --text: #f3efe6; --text2: #c9c4b8; --text3: #8f8a80;
+  --rose: #e39a8f; --rose-l: rgba(227,154,143,.12); --amber: #e0b04f; --cyan: #7fb6d6; --cyan-l: rgba(127,182,214,.12);
+  --sh: 0 1px 4px rgba(0,0,0,.3);
+  color-scheme: dark;
+}
+html[data-theme="dark"] .topbar, html[data-theme="dark"] .bnav { background: #13241a; }
+html[data-theme="dark"] .pj-seg, html[data-theme="dark"] .pj-bar, html[data-theme="dark"] .pj-nbar { background: #26392c; }
+html[data-theme="dark"] .pj-ring-in { background: var(--card); }
+html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="dark"] textarea { background: var(--card2); color: var(--text); border-color: var(--border2); }
+.cs-theme { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--bg2); margin-top: 10px; }
+.cs-theme button { flex: 1; min-height: 40px; border: none; border-radius: 999px; background: transparent; color: var(--text2); font: 600 .8rem 'Inter', sans-serif; cursor: pointer; }
+.cs-theme button.on { background: var(--card); color: var(--text); box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+
+/* ── Ordinateur : menu à gauche, accueil sur deux colonnes ── */
+@media (min-width: 1024px) {
+  .bnav { top: 58px; right: auto; width: 220px; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px; padding: 18px 12px; border-top: none; border-right: 1px solid var(--border); }
+  .bnav-btn { flex: 0 0 auto; flex-direction: row; justify-content: flex-start; gap: 12px; padding: 10px 14px; border-radius: 12px; font-size: .9rem; min-height: 44px; }
+  .bnav-btn.on { background: var(--gold-l); }
+  .bnav-add { order: -1; width: auto; height: 48px; margin: 0 0 10px; padding: 0 16px; border-radius: 999px; gap: 8px; box-shadow: none; font: 600 .9rem 'Inter', sans-serif; }
+  .bnav-add svg { width: 20px; height: 20px; }
+  .bnav-add .bn-lbl { display: inline; }
+  body { padding-left: 220px; }
+  .page { max-width: 1080px; padding: 24px 32px 48px; }
+  .cs-hero { margin: -24px -32px 0; padding: 10px 32px 0; }
+  .cs-hero svg { width: calc(100% + 64px); height: 150px; margin: 6px -32px 0; }
+  #pg-dashboard.on { column-count: 2; column-gap: 24px; }
+  #pg-dashboard.on > * { break-inside: avoid; }
+  #pg-dashboard.on > .cs-hero { column-span: all; }
+  body.cs-home #pg-dashboard > .kcal-card { margin-top: 18px; }
+}
