@@ -1178,24 +1178,23 @@ body {
   <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
     <button class="btn-back" style="flex:0 0 auto;padding:8px 12px" onclick="goPage('dashboard')">&#8592;</button>
     <h2 class="section-title" style="font-size:1.3rem;margin:0">Mon plan alimentaire</h2>
-    <span id="mealplan-mode-badge" class="mp-mode-badge"></span>
+    <span id="mealplan-mode-badge" class="mp-mode-badge" style="display:none"></span>
+    <button type="button" class="pj-help" onclick="CS_PLAN_JOUR.ouvrirExplication()" aria-label="Comment mon plan s'adapte">?</button>
   </div>
-  <p id="mealplan-mode-note" style="font-size:.82rem;color:var(--text2);margin-bottom:14px;line-height:1.6"></p>
+  <div id="mealplan-mode-note"></div>
+  <div class="card mb-12" id="mp-totals-card">
+    <div class="card-header"><span class="card-title" id="mp-totals-title">Ma journ&#233;e</span></div>
+    <div class="card-body" id="mp-totals"></div>
+  </div>
   <div id="pc-seg-zone"></div>
   <div id="mealplan-diabetes-note" style="display:none;background:var(--sage-l);border:1px solid rgba(74,122,58,0.25);border-radius:11px;padding:12px 15px;margin-bottom:16px;font-size:.83rem;color:var(--sage);line-height:1.55"></div>
   <div id="mp-day-validated" style="display:none"></div>
-  <div class="card mb-12" id="mp-totals-card">
-    <div class="card-header"><span class="card-title" id="mp-totals-title">Bilan de la journ&#233;e</span></div>
-    <div class="card-body" id="mp-totals"></div>
-  </div>
+
   <div class="focus-card-txt" id="mp-totals-focus-note" style="display:none;margin-bottom:12px">Repas enregistr&#233;s aujourd'hui &#8212; le d&#233;tail chiffr&#233; est masqu&#233; en mode focus.</div>
-  <div class="card mb-12" id="mp-micro-card" style="display:none">
-    <div class="card-header"><span class="card-title">Micronutriments cl&#233;s</span></div>
-    <div class="card-body" id="mp-micro-body"></div>
-  </div>
-  <div id="mp-alerts" class="mb-12"></div>
-  <div id="pc-jour-zone"></div>
   <div id="mealplan-content"></div>
+  <div id="mp-micro-card" style="display:none"><div id="mp-micro-body"></div></div>
+  <div id="mp-alerts"></div>
+  <div id="pc-jour-zone"></div>
   <button class="print-plan-btn" id="print-plan-btn" onclick="window.print()" style="display:none">&#128424;&#65039; Imprimer mon plan</button>
   <button class="btn btn-secondary btn-full" id="mp-regen-btn" onclick="regenerateMealPlan()" style="display:none">&#128260; R&#233;g&#233;n&#233;rer le plan g&#233;n&#233;rique</button>
 </div>
@@ -1692,7 +1691,8 @@ body {
      venir) &#8212; m&#234;me fichier inclus dans plan-fixe.html et recette.html,
      pour qu'une correction faite ici profite partout automatiquement. -->
 <script src="sport-planning.js?v=2"></script>
-<script src="plan-couleurs.js?v=1"></script>
+<script src="plan-couleurs.js?v=2"></script>
+<script src="plan-jour.js?v=2"></script>
 <script src="objectif-poids.js?v=3"></script>
 <script src="defis-commun.js?v=1"></script>
 <script src="regles-pathologies.js?v=12"></script>
@@ -7226,11 +7226,7 @@ function renderMealPlan(){
       saveGenericPlan();
     }
 
-    document.getElementById('mealplan-mode-note').textContent = !hasAnyReal
-      ? "Aucun aliment enregistr\u00e9 aujourd'hui : voici une journ\u00e9e type g\u00e9n\u00e9rique en attendant. Ajoutez vos repas dans le Journal ou via une recette pour obtenir un plan bas\u00e9 sur vos propres habitudes."
-      : (allMealsCovered
-        ? "Bas\u00e9 sur les aliments que vous avez r\u00e9ellement enregistr\u00e9s aujourd'hui."
-        : "Les repas d\u00e9j\u00e0 enregistr\u00e9s restent inchang\u00e9s (ce sont des faits) ; les repas suivants sont ajust\u00e9s pour compenser et se rapprocher au maximum de vos objectifs du jour.");
+    // Phrase du mode remplacée par deux étiquettes (CS_PLAN_JOUR.etat), posées après la boucle.
 
     // Badge de mode \u2014 indication visuelle rapide en plus de la phrase
     // explicative, pour distinguer d'un coup d'\u0153il "suggestions" vs
@@ -7304,6 +7300,8 @@ function renderMealPlan(){
 
     var html = '';
     var combinedT = {kcal:0,prot:0,gluc:0,lip:0,fibres:0,pot:0,cal:0,fer:0,mg:0,zn:0};
+    var realT = {kcal:0,prot:0,gluc:0,lip:0,fibres:0,pot:0,cal:0,fer:0,mg:0,zn:0};
+    var nFaits = 0, nAvenir = 0, nOpt = 0, PJ = window.CS_PLAN_JOUR;
 
     activeMealIds().forEach(function(mid){
       var meta = MEAL_META[mid];
@@ -7317,18 +7315,19 @@ function renderMealPlan(){
         // import\u00e9e (recette.html), on propose d'y revenir en un clic.
         var firstRecetteId = items[0].entry.recette_id;
         var sameRecette = firstRecetteId && items.every(function(a){ return a.entry.recette_id===firstRecetteId; });
-        html += '<div class="card mb-12"><div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="card-title">'+meta.i+' '+meta.l+'</span>'
-          +(sameRecette ? '<a class="mp-recipe-link" href="recette.html?open='+firstRecetteId+'" title="Voir la recette pas \u00e0 pas">\ud83d\udc68\u200d\ud83c\udf73 Recette</a>' : '')
-          +'</div><div class="card-body">';
-        items.forEach(function(a){
-          var newKcal = Math.round(pN2(a.entry.food_kcal_100)*a.newQty/100);
-          html += '<div class="mp-item"><div class="mp-item-info">'
-            +'<div class="mp-item-name">'+esc(a.entry.aliment)+(a.suggested?' <span style="font-size:.62rem;background:var(--sage-l);color:var(--sage);padding:1px 7px;border-radius:999px;margin-left:4px;text-transform:uppercase;letter-spacing:.4px">Sugg\u00e9r\u00e9</span>':'')+'</div>'
-            +'<div class="mp-item-qty">'+a.newQty+'g'+(hideExactKcal?'':' \u00b7 '+newKcal+' kcal')+'</div></div>'
-            +(a.suggested ? '<button class="mp-swap" onclick="openSubstituteSuggested(\''+a.cat+'\')">\u21c4</button>' : '')
-            +'</div>';
+        var kcalRepas = 0;
+        var lignesF = items.map(function(a){
+          var r=a.newQty/100, k=pN2(a.entry.food_kcal_100)*r;
+          if(!a.suggested){
+            kcalRepas+=k; realT.kcal+=k; realT.prot+=pN2(a.entry.food_prot_100)*r; realT.gluc+=pN2(a.entry.food_gluc_100)*r; realT.lip+=pN2(a.entry.food_lip_100)*r;
+            realT.fibres+=pN2(a.entry.food_fibres_100)*r; realT.pot+=pN2(a.entry.food_pot_100)*r; realT.cal+=pN2(a.entry.food_cal_100)*r; realT.fer+=pN2(a.entry.food_fer_100)*r; realT.mg+=pN2(a.entry.food_mg_100)*r; realT.zn+=pN2(a.entry.food_zn_100)*r;
+          }
+          return { nom:a.entry.aliment, qte:a.newQty+' g'+(hideExactKcal?'':' \u00b7 '+Math.round(k)+' kcal'), suggere:!!a.suggested,
+            swap: a.suggested ? '<button class="mp-swap" onclick="openSubstituteSuggested(\''+a.cat+'\')" aria-label="Choisir autre chose">\u21c4</button>' : '' };
         });
-        html += '</div></div>';
+        nFaits++;
+        html += PJ.carteFaite({ titre:meta.l, kcal: hideExactKcal ? null : kcalRepas, lignes:lignesF,
+          pied: sameRecette ? '<a class="mp-recipe-link" style="display:inline-block;margin-top:8px" href="recette.html?open='+firstRecetteId+'">Voir la recette</a>' : '' });
       } else {
         var pfOk = PROF && PROF.plan_fixe && PROF.plan_fixe._active !== false;
         var pf = (pfOk && PROF.plan_fixe[mid] && PROF.plan_fixe[mid].length) ? PROF.plan_fixe[mid] : null;
@@ -7338,15 +7337,11 @@ function renderMealPlan(){
           // suggestions automatiques, affich\u00e9 tel quel, sans bouton \u21c4
           // (la modification se fait depuis "Mon plan fixe", pas ici).
           pf.forEach(function(it){ var r=it.qty/100; combinedT.kcal+=pN2(it.kcal)*r; combinedT.prot+=pN2(it.prot)*r; combinedT.gluc+=pN2(it.gluc)*r; combinedT.lip+=pN2(it.lip)*r; combinedT.fibres+=pN2(it.fibres)*r; combinedT.pot+=pN2(it.pot)*r; combinedT.cal+=pN2(it.cal)*r; combinedT.fer+=pN2(it.fer)*r; combinedT.mg+=pN2(it.mg)*r; combinedT.zn+=pN2(it.zn)*r; });
-          html += '<div class="card mb-12"><div class="card-header"><span class="card-title">'+meta.i+' '+meta.l
-            +' <span style="font-size:.6rem;background:var(--sage-l);color:var(--sage);padding:1px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.4px">Mon plan</span></span></div><div class="card-body">';
-          pf.forEach(function(it){
-            var kcal = Math.round(pN2(it.kcal)*it.qty/100);
-            html += '<div class="mp-item"><div class="mp-item-info">'
-              +'<div class="mp-item-name">'+esc(it.nom)+diabetePlanBadge(it)+'</div>'
-              +'<div class="mp-item-qty">'+Math.round(it.qty)+'g'+(hideExactKcal?'':' \u00b7 '+kcal+' kcal')+'</div></div></div>';
-          });
-          html += '</div></div>';
+          var kcalPf = pf.reduce(function(sum,it){ return sum+pN2(it.kcal)*it.qty/100; },0);
+          if(window.CS_PLAN_COULEUR) CS_PLAN_COULEUR.memoriser(mid, pf.map(function(it){ return { food:{ nom:it.nom, kcal:pN2(it.kcal), prot:pN2(it.prot), gluc:pN2(it.gluc), lip:pN2(it.lip), fibres:it.fibres, pot:it.pot, cal:it.cal, fer:it.fer, mg:it.mg, zn:it.zn }, qty:it.qty }; }));
+          html += PJ.carteAVenir({ mid:mid, titre:meta.l, tag:'Mon plan fixe', prochain: nAvenir===0, kcal: hideExactKcal ? null : kcalPf, mangeable:true,
+            lignes: pf.map(function(it){ return { nom:it.nom, qte: Math.round(it.qty)+' g' }; }) });
+          nAvenir++;
         } else {
           var mealData = CURRENT_PLAN[mid] || {recipeName:'',items:[]};
           var gItems = mealData.items || [];
@@ -7365,8 +7360,7 @@ function renderMealPlan(){
           // coh\u00e9rent avec le principe de ne jamais pousser \u00e0 manger au-del\u00e0
           // de l'objectif, quelle que soit la cat\u00e9gorie de macro en jeu.
           if(remainingKcal <= tgt.kcal*0.03){
-            html += '<div class="card mb-12"><div class="card-header"><span class="card-title">'+meta.i+' '+meta.l+'</span></div>'
-              +'<div class="card-body"><div style="font-size:.85rem;color:var(--text2);line-height:1.5">\u2705 Votre objectif du jour est d\u00e9j\u00e0 atteint \u2014 ce repas est optionnel, pas besoin de le compl\u00e9ter.</div></div></div>';
+            html += PJ.carteOptionnelle(meta.l); nOpt++;
             return;
           }
 
@@ -7386,28 +7380,23 @@ function renderMealPlan(){
           if(cItems) gItems = cItems.map(function(o){ return { food:o.food, qty:o.qty }; });
 
           gItems.forEach(function(it){ combinedT.kcal+=it.food.kcal*it.qty/100; combinedT.prot+=it.food.prot*it.qty/100; combinedT.gluc+=it.food.gluc*it.qty/100; combinedT.lip+=it.food.lip*it.qty/100; combinedT.fibres+=pN2(it.food.fibres)*it.qty/100; combinedT.pot+=pN2(it.food.pot)*it.qty/100; combinedT.cal+=pN2(it.food.cal)*it.qty/100; combinedT.fer+=pN2(it.food.fer)*it.qty/100; combinedT.mg+=pN2(it.food.mg)*it.qty/100; combinedT.zn+=pN2(it.food.zn)*it.qty/100; });
-          html += '<div class="card mb-12"><div class="card-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px"><span class="card-title">'+meta.i+' '+meta.l
-            +(mealData.recipeName?' \u00b7 <span style="color:var(--gold);font-weight:400">'+esc(mealData.recipeName)+'</span> <span style="font-size:.6rem;background:var(--gold-l);color:var(--gold);padding:1px 7px;border-radius:999px;text-transform:uppercase;letter-spacing:.4px">Suggestion</span>':'')+'</span>'
-            +'<div style="display:flex;gap:6px;align-items:center">'
-            +(mealData.recipeId ? '<a class="mp-recipe-link" href="recette-prep.html?id='+mealData.recipeId+'" title="Voir la recette pas \u00e0 pas">\ud83d\udc68\u200d\ud83c\udf73 Recette</a>' : '')
-            +'<button class="mp-swap" onclick="'+(PROF&&PROF.role==='admin'?'openAlternativesDrawer(\''+mid+'\')':'changeMealRecipe(\''+mid+'\')')+'" title="'+(PROF&&PROF.role==='admin'?'Voir des alternatives':'Changer de recette')+'">\u21c4</button>'
-            +'</div></div><div class="card-body">';
-          if(cItems){
-            html += CS_PLAN_COULEUR.repas(mid, cItems);
-            CS_PLAN_COULEUR.memoriser(mid, cItems);
-          } else {
-            gItems.forEach(function(it){
-              var kcal = Math.round(it.food.kcal*it.qty/100);
-              html += '<div class="mp-item"><div class="mp-item-info">'
-                +'<div class="mp-item-name">'+esc(it.food.nom)+'</div>'
-                +'<div class="mp-item-qty">'+fmtQty(it)+(hideExactKcal?'':' \u00b7 '+kcal+' kcal')+'</div></div></div>';
-            });
-          }
-          html += '</div></div>';
+          var baseQ = {}; (mealData.items||[]).forEach(function(it){ if(it && it.food) baseQ[it.food.nom] = it.qty; });
+          var kcalG = gItems.reduce(function(sum,it){ return sum+it.food.kcal*it.qty/100; },0);
+          var outils = (mealData.recipeId ? '<a class="mp-recipe-link" href="recette-prep.html?id='+mealData.recipeId+'">Recette</a>' : '');
+          var changer = (PROF&&PROF.role==='admin') ? "openAlternativesDrawer('"+mid+"')" : "changeMealRecipe('"+mid+"')";
+          var corps = null;
+          if(cItems){ corps = CS_PLAN_COULEUR.repas(mid, cItems); CS_PLAN_COULEUR.memoriser(mid, cItems); }
+          else if(window.CS_PLAN_COULEUR) CS_PLAN_COULEUR.memoriser(mid, gItems);
+          html += PJ.carteAVenir({ mid:mid, titre:meta.l, sous: mealData.recipeName || '', prochain: nAvenir===0, kcal: hideExactKcal ? null : kcalG,
+            outils: cItems ? outils + '<button class="mp-swap" onclick="'+changer+'" aria-label="Changer de recette">\u21c4</button>' : outils,
+            corps: corps, changer: cItems ? null : changer, mangeable: !cItems,
+            lignes: cItems ? [] : gItems.map(function(it){ return { nom:it.food.nom, qte: fmtQty(it)+(hideExactKcal?'':' \u00b7 '+Math.round(it.food.kcal*it.qty/100)+' kcal'), badge: PJ.badgeAjuste(baseQ[it.food.nom], it.qty) }; }) });
+          nAvenir++;
         }
       }
     });
     document.getElementById('mealplan-content').innerHTML = html;
+    document.getElementById('mealplan-mode-note').innerHTML = PJ.etat(nFaits, nAvenir, nOpt);
     var printBtn = document.getElementById('print-plan-btn');
     if(printBtn) printBtn.style.display = (PROF && PROF.color_plan_mode===true) ? 'flex' : 'none';
 
@@ -7426,16 +7415,8 @@ function renderMealPlan(){
       document.getElementById('mp-totals-focus-note').style.display = 'none';
       // TOUS les repas ont de vraies donn\u00e9es : la comparaison refl\u00e8te une
       // vraie consommation compl\u00e8te de la journ\u00e9e, donc elle a du sens.
-      document.getElementById('mp-totals-title').textContent = 'Bilan de la journ\u00e9e';
-      document.getElementById('mp-totals').innerHTML =
-        '<div class="mp-tot-row"><span>Calories</span><span>'+Math.round(T.kcal)+' / '+tgt.kcal+' kcal</span></div>'
-        +'<div class="mp-bar"><div class="mp-bar-fill" style="width:'+pct(T.kcal,tgt.kcal)+'%;background:var(--amber)"></div></div>'
-        +'<div class="mp-tot-row"><span>Prot\u00e9ines</span><span>'+T.prot.toFixed(0)+' / '+tgt.prot+' g</span></div>'
-        +'<div class="mp-bar"><div class="mp-bar-fill" style="width:'+pct(T.prot,tgt.prot)+'%;background:var(--blue)"></div></div>'
-        +'<div class="mp-tot-row"><span>Glucides</span><span>'+T.gluc.toFixed(0)+' / '+tgt.gluc+' g</span></div>'
-        +'<div class="mp-bar"><div class="mp-bar-fill" style="width:'+pct(T.gluc,tgt.gluc)+'%;background:var(--sage)"></div></div>'
-        +'<div class="mp-tot-row"><span>Lipides</span><span>'+T.lip.toFixed(0)+' / '+tgt.lip+' g</span></div>'
-        +'<div class="mp-bar"><div class="mp-bar-fill" style="width:'+pct(T.lip,tgt.lip)+'%;background:var(--gold)"></div></div>';
+      document.getElementById('mp-totals-title').textContent = 'Ma journ\u00e9e';
+      document.getElementById('mp-totals').innerHTML = PJ.journee(realT, T, tgt);
 
       // Journ\u00e9e valid\u00e9e \u2014 d\u00e8s que le budget calorique du jour est atteint ET
       // que tous les repas ont de vraies donn\u00e9es, la page bascule dans un
@@ -7467,12 +7448,8 @@ function renderMealPlan(){
       // uniquement la cible, stable, tant que la journ\u00e9e n'est pas compl\u00e8te.
       document.getElementById('mp-totals-card').style.display = 'block';
       document.getElementById('mp-totals-focus-note').style.display = 'none';
-      document.getElementById('mp-totals-title').textContent = 'Objectifs de ce plan';
-      document.getElementById('mp-totals').innerHTML =
-        '<div class="mp-tot-row"><span>Calories</span><span>'+tgt.kcal+' kcal</span></div>'
-        +'<div class="mp-tot-row"><span>Prot\u00e9ines</span><span>'+tgt.prot+' g</span></div>'
-        +'<div class="mp-tot-row"><span>Glucides</span><span>'+tgt.gluc+' g</span></div>'
-        +'<div class="mp-tot-row"><span>Lipides</span><span>'+tgt.lip+' g</span></div>';
+      document.getElementById('mp-totals-title').textContent = 'Ma journ\u00e9e';
+      document.getElementById('mp-totals').innerHTML = PJ.journee(realT, T, tgt);
       document.getElementById('mp-day-validated').style.display = 'none';
     }
 
@@ -7480,28 +7457,14 @@ function renderMealPlan(){
     var microEl = document.getElementById('mp-micro-card');
     if(analysis){
       microEl.style.display='block';
-      document.getElementById('mp-micro-body').innerHTML =
-        '<div class="nut-grid">'
-        +renderMicronutrientRow('Fibres', T.fibres, tgt.fibres, 'g', 0)
-        +renderMicronutrientRow('Potassium', T.pot, tgt.pot, 'mg', 0)
-        +renderMicronutrientRow('Calcium', T.cal, tgt.cal, 'mg', 0)
-        +renderMicronutrientRow('Fer', T.fer, tgt.fer, 'mg', 1)
-        +renderMicronutrientRow('Magn\u00e9sium', T.mg, tgt.mg, 'mg', 0)
-        +renderMicronutrientRow('Zinc', T.zn, tgt.zn, 'mg', 1)
-        +'</div>';
+      document.getElementById('mp-micro-body').innerHTML = PJ.micro(realT, T, tgt, nAvenir > 0);
     } else {
       microEl.style.display='none';
     }
 
     // Alertes qualitatives
     var alertsEl = document.getElementById('mp-alerts');
-    if(analysis && analysis.alerts.length){
-      alertsEl.innerHTML = '<div class="stitle">Recommandations</div><div class="alerts-list">'+analysis.alerts.map(function(a){
-        return '<div class="alert-item alert-'+a.t+'"><span class="alert-icon">'+a.i+'</span><div><div class="alert-title">'+a.ttl+'</div>'+a.txt+'</div></div>';
-      }).join('')+'</div>';
-    } else {
-      alertsEl.innerHTML = '';
-    }
+    alertsEl.innerHTML = (analysis && analysis.alerts.length) ? PJ.conseil(analysis.alerts) : '';
 
     document.getElementById('mp-regen-btn').style.display = analysis ? 'none' : 'block';
     if(window.CS_PLAN_COULEUR) CS_PLAN_COULEUR.apres(entries);

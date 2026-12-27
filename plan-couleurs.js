@@ -264,6 +264,6 @@
     var ban = document.getElementById('mp-day-validated'); if(ban) ban.style.display = 'none';
   }
 
-  window.CS_PLAN_COULEUR = { actif: actif, appliquer: appliquer, repas: repas, memoriser: memoriser, choisir: choisir, manger: manger, apres: apres, vue: vue,
+  window.CS_PLAN_COULEUR = { famille: famille, actif: actif, appliquer: appliquer, repas: repas, memoriser: memoriser, choisir: choisir, manger: manger, apres: apres, vue: vue,
     _test: { portions: portions, repere: repere, equivalent: equivalent, fmtPortion: fmtPortion, unite: unite, CAT: CAT } };
 })();
