@@ -77,6 +77,7 @@ html[data-theme="dark"] input, html[data-theme="dark"] select, html[data-theme="
   #pg-dashboard.on { column-count: 2; column-gap: 24px; }
   #pg-dashboard.on > * { break-inside: avoid; }
   #pg-dashboard.on > .cs-hero { column-span: all; }
-  #pg-dashboard.on > .stitle { break-after: avoid; break-before: column; }
+  #pg-dashboard.on > .stitle { break-after: avoid; }
+  #pg-dashboard.on > .stitle:has(+ .meals-grid) { break-before: column; }
   body.cs-home #pg-dashboard > .kcal-card { margin-top: 18px; }
 }
