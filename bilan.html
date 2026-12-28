@@ -496,10 +496,18 @@ function renderHistory(bilans){
 }
 
 // \u2500\u2500 SOUMISSION \u2500\u2500
+// La touche « Entrée » (ou « OK » du clavier du téléphone) dans un champ n'envoie plus le bilan.
+document.getElementById('bilan-form').addEventListener('keydown', function(e){
+  if(e.key === 'Enter' && e.target && e.target.tagName === 'INPUT'){ e.preventDefault(); e.target.blur(); }
+});
 document.getElementById('bilan-form').addEventListener('submit', async function(e){
   e.preventDefault();
   var poids = parseFloat(document.getElementById('b-poids').value);
   if(!poids){ toast('Indiquez votre poids actuel'); return; }
+  // Bilan vide (ex. touche « Entrée » ou appui par erreur) : on demande avant d'envoyer.
+  var nbRep = Object.keys(pillValues).filter(function(k){ return pillValues[k]; }).length
+    + ['b-ecart','b-objectifs','b-commentaire'].filter(function(id){ var el = document.getElementById(id); return el && el.value.trim(); }).length;
+  if(nbRep === 0 && !confirm('Vous n\u2019avez r\u00e9pondu \u00e0 aucune question.\n\nEnvoyer seulement votre poids ?')) return;
 
   var btn = document.getElementById('submit-btn');
   btn.disabled = true; btn.textContent = 'Enregistrement...';
